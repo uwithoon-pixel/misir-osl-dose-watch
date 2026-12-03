@@ -103,10 +103,17 @@ section.tab{padding-top:26px}
 .btn.danger{background:#fff;color:var(--over);border-color:#EFC9C4}
 .btn.danger:hover{background:var(--over-wash)}
 
-input[type=text],input[type=number],input[type=search],select{
+input[type=text],input[type=number],input[type=search],input[type=password],select{
   background:#fff;border:1px solid var(--line);border-radius:9px;padding:7.5px 11px;
   font-size:13.5px;outline:none;transition:.15s;
 }
+/* ---- lock screens (code entry) ---- */
+.lockbox{text-align:center;padding:26px 10px;max-width:380px;margin:0 auto}
+.lockbox .ic{font-size:30px;margin-bottom:8px}
+.lockbox .code{width:100%;text-align:center;font-size:18px;letter-spacing:.35em;padding:10px}
+.lockbox .err{color:var(--over);font-size:12.5px;min-height:18px;margin:6px 0}
+details.pinadm > summary{cursor:pointer;font-weight:650;font-size:15px;list-style:none}
+details.pinadm > summary::-webkit-details-marker{display:none}
 input:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-wash)}
 input[type=file]{display:none}
 label.fld{font-size:12px;font-weight:600;color:var(--muted);display:block;margin-bottom:4px;letter-spacing:.01em}
@@ -269,6 +276,7 @@ footer.foot{max-width:1240px;margin:0 auto;padding:22px;font-size:12px;color:var
     <nav class="tabs">
       <button data-tab="home" class="active">ภาพรวม</button>
       <button data-tab="person">รายบุคคล</button>
+      <button data-tab="watch">ผู้ที่ควรเฝ้าระวัง</button>
       <button data-tab="constraints">Dose Constraints</button>
       <button data-tab="upload">นำเข้ารายงาน</button>
       <button data-tab="roster">รายชื่อบุคลากร</button>
@@ -350,30 +358,6 @@ footer.foot{max-width:1240px;margin:0 auto;padding:22px;font-size:12px;color:var
     </div>
   </div>
 
-  <div class="card">
-    <div class="card-head">
-      <div>
-        <h2>ผู้ที่ควรเฝ้าระวัง</h2>
-        <p class="hint">เรียงตาม % ของ Dose Constraint สูงสุด — คลิกที่แถวเพื่อดูรายละเอียดรายบุคคล</p>
-      </div>
-      <div class="row">
-        <input type="search" id="homeSearch" placeholder="ค้นหาชื่อ / ตำแหน่ง..." style="width:200px">
-        <select id="homeTop"><option value="10">แสดง 10 อันดับ</option><option value="25">แสดง 25 อันดับ</option><option value="999">แสดงทั้งหมด</option></select>
-      </div>
-    </div>
-    <div class="tbl-wrap">
-      <table id="watchTable">
-        <thead><tr>
-          <th style="width:26px">#</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th>
-          <th class="r">Hp(10)</th><th class="r">Hp(3)</th><th class="r">Hp(0.07)</th>
-          <th style="min-width:150px">% ของ Constraint</th><th>สถานะ</th>
-        </tr></thead>
-        <tbody></tbody>
-      </table>
-    </div>
-    <div class="empty" id="watchEmpty" style="display:none">ไม่มีข้อมูลในช่วงเวลาที่เลือก</div>
-  </div>
-
   <div class="grid" style="grid-template-columns:1fr 1fr" id="homeTrendSplit">
     <div class="card">
       <div class="card-head"><div>
@@ -412,8 +396,23 @@ footer.foot{max-width:1240px;margin:0 auto;padding:22px;font-size:12px;color:var
 
 <!-- ==================== PERSON ==================== -->
 <section class="tab" id="tab-person" style="display:none">
-  <!-- directory -->
-  <div id="personList">
+  <!-- lock: เลือกชื่อ + ใส่รหัส (รหัสเริ่มต้น = ลำดับหน้าชื่อในใบเซ็นชื่อ) / รหัสผู้ดูแลระบบ -->
+  <div class="card no-print" id="personLocked" style="display:none">
+    <div class="lockbox">
+      <div class="ic">🔒</div>
+      <h2>เข้าดูข้อมูลรายบุคคล</h2>
+      <p class="hint" style="margin-bottom:16px">เลือกชื่อของคุณแล้วกรอกรหัส — รหัสเริ่มต้นคือ <b>หมายเลขลำดับหน้าชื่อ</b>ในใบเซ็นชื่อประชุมหน่วย</p>
+      <select id="loginName" style="width:100%;margin-bottom:10px"></select>
+      <input type="password" id="loginCode" class="code" inputmode="numeric" autocomplete="off" placeholder="กรอกรหัส">
+      <div class="err" id="loginErr"></div>
+      <button class="btn" id="loginBtn" style="width:100%">เข้าดูข้อมูล</button>
+      <p class="hint" style="margin-top:14px">ผู้ดูแลระบบ: กรอกรหัสผู้ดูแลในช่องรหัส (ไม่ต้องเลือกชื่อ) เพื่อดูข้อมูลได้ทุกคน · ลืมรหัส โปรดติดต่อผู้ดูแลระบบ</p>
+    </div>
+  </div>
+  <!-- directory (admin only) -->
+  <div id="personList" style="display:none">
+    <div id="personAdminBar"></div>
+    <div id="pinAdmin"></div>
     <div class="card tight no-print">
       <div class="row" style="justify-content:space-between">
         <div class="row">
@@ -444,14 +443,99 @@ footer.foot{max-width:1240px;margin:0 auto;padding:22px;font-size:12px;color:var
   <div id="personDetail" style="display:none">
     <div class="card tight no-print">
       <div class="row" style="justify-content:space-between">
-        <button class="btn line sm" id="btnBackToList">← กลับไปรายชื่อทั้งหมด</button>
+        <div class="row">
+          <button class="btn line sm" id="btnBackToList">← กลับไปรายชื่อทั้งหมด</button>
+          <span id="personSelfTag"></span>
+        </div>
         <div class="row">
           <select id="personSelect" style="max-width:300px"></select>
           <select id="personYear2"></select>
+          <button class="btn line sm" id="btnSetCodeForPerson">🔑 ตั้งรหัสให้คนนี้</button>
+          <button class="btn line sm" id="btnChangeMyCode">🔑 เปลี่ยนรหัส</button>
+          <button class="btn line sm" id="btnPersonLogout">ออกจากระบบ</button>
         </div>
       </div>
     </div>
+    <div id="personCodeNote"></div>
     <div id="personBody"></div>
+  </div>
+</section>
+
+<!-- ==================== WATCH LIST (admin code) ==================== -->
+<section class="tab" id="tab-watch" style="display:none">
+  <div class="card no-print" id="watchLocked">
+    <div class="lockbox">
+      <div class="ic">🔒</div>
+      <h2>ต้องใส่รหัสผู้ดูแลระบบ</h2>
+      <p class="hint" style="margin-bottom:16px">หน้ารายชื่อผู้ที่ควรเฝ้าระวังจำกัดการเข้าถึงเฉพาะผู้ดูแลระบบ</p>
+      <input type="password" id="watchCode" class="code" inputmode="numeric" autocomplete="off" placeholder="กรอกรหัสผ่าน">
+      <div class="err" id="watchCodeErr"></div>
+      <button class="btn" id="watchCodeBtn" style="width:100%">เข้าสู่ระบบ</button>
+    </div>
+  </div>
+  <div id="watchContent" style="display:none">
+    <div class="card tight no-print">
+      <div class="row" style="justify-content:space-between">
+        <div class="row">
+          <div>
+            <label class="fld">ปี พ.ศ.</label>
+            <select id="watchYear"></select>
+          </div>
+          <div>
+            <label class="fld">ช่วงเวลา</label>
+            <select id="watchScope">
+              <option value="year">ทั้งปี (สะสม)</option>
+              <option value="5y">สะสม 5 ปี</option>
+              <option value="1">ไตรมาส 1</option>
+              <option value="2">ไตรมาส 2</option>
+              <option value="3">ไตรมาส 3</option>
+              <option value="4">ไตรมาส 4</option>
+            </select>
+          </div>
+          <div>
+            <label class="fld">ชนิดปริมาณรังสี</label>
+            <select id="watchMetric">
+              <option value="effective">Hp(10) — ทั้งตัว</option>
+              <option value="eye">Hp(3) — เลนส์ตา</option>
+              <option value="skin">Hp(0.07) — ผิวหนัง</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <label class="row" style="gap:6px;font-size:12.5px;color:var(--muted);cursor:pointer">
+            <input type="checkbox" id="watchShowFormer" style="width:auto;margin:0"> รวมบุคลากรที่ย้าย/พ้นหน้าที่แล้ว
+          </label>
+          <div id="watchPeriodBadge"></div>
+          <button class="btn line sm" id="btnWatchLock">🔒 ล็อก</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="watchAlerts"></div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>ผู้ที่ควรเฝ้าระวัง</h2>
+          <p class="hint">เรียงตาม % ของ Dose Constraint สูงสุด — คลิกที่แถวเพื่อดูรายละเอียดรายบุคคล</p>
+        </div>
+        <div class="row">
+          <input type="search" id="watchSearch" placeholder="ค้นหาชื่อ / ตำแหน่ง..." style="width:200px">
+          <select id="watchTop"><option value="10">แสดง 10 อันดับ</option><option value="25">แสดง 25 อันดับ</option><option value="999">แสดงทั้งหมด</option></select>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table id="watchTable">
+          <thead><tr>
+            <th style="width:26px">#</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th>
+            <th class="r">Hp(10)</th><th class="r">Hp(3)</th><th class="r">Hp(0.07)</th>
+            <th style="min-width:150px">% ของ Constraint</th><th>สถานะ</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="empty" id="watchEmpty" style="display:none">ไม่มีข้อมูลในช่วงเวลาที่เลือก</div>
+    </div>
   </div>
 </section>
 
@@ -532,42 +616,6 @@ footer.foot{max-width:1240px;margin:0 auto;padding:22px;font-size:12px;color:var
   <div class="card" id="parseLogPanel" style="display:none">
     <h2>บันทึกการนำเข้า</h2>
     <div class="log" id="parseLog"></div>
-  </div>
-
-  <!-- Modal ทั่วไปสำหรับ confirm/alert (ใช้แทน window.confirm/alert ซึ่งอาจถูกบล็อกในเบราว์เซอร์บางแบบเช่นกัน) -->
-  <div id="uiModalOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;">
-    <div style="background:#fff;border-radius:12px;padding:24px;max-width:420px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,.25)">
-      <p id="uiModalMessage" style="margin:0 0 18px;font-size:14px;color:#222;white-space:pre-wrap"></p>
-      <div style="display:flex;gap:10px;justify-content:flex-end">
-        <button id="uiModalCancel" type="button" style="padding:8px 16px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer;font-size:14px">ยกเลิก</button>
-        <button id="uiModalOk" type="button" style="padding:8px 16px;border:none;background:#0d9488;color:#fff;border-radius:8px;cursor:pointer;font-size:14px">ตกลง</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal สำหรับถามปี/ไตรมาส (ใช้แทน window.prompt ซึ่งอาจถูกบล็อกในเบราว์เซอร์บางแบบ) -->
-  <div id="yqModalOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;">
-    <div style="background:#fff;border-radius:12px;padding:24px;max-width:420px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,.25)">
-      <h3 style="margin:0 0 8px;font-size:17px">ระบุปี/ไตรมาสของรายงาน</h3>
-      <p id="yqModalFileName" style="margin:0 0 14px;font-size:13px;color:#666;word-break:break-all"></p>
-      <div style="display:flex;gap:10px;margin-bottom:14px">
-        <div style="flex:1">
-          <label style="display:block;font-size:12px;color:#555;margin-bottom:4px">ปี พ.ศ.</label>
-          <input id="yqModalYear" type="number" placeholder="เช่น 2568" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font-size:14px;box-sizing:border-box">
-        </div>
-        <div style="width:110px">
-          <label style="display:block;font-size:12px;color:#555;margin-bottom:4px">ไตรมาส</label>
-          <select id="yqModalQuarter" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font-size:14px;box-sizing:border-box">
-            <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
-          </select>
-        </div>
-      </div>
-      <p id="yqModalError" style="display:none;color:#c0392b;font-size:13px;margin:0 0 10px"></p>
-      <div style="display:flex;gap:10px;justify-content:flex-end">
-        <button id="yqModalCancel" type="button" style="padding:8px 16px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer;font-size:14px">ยกเลิก</button>
-        <button id="yqModalOk" type="button" style="padding:8px 16px;border:none;background:#0d9488;color:#fff;border-radius:8px;cursor:pointer;font-size:14px">ตกลง</button>
-      </div>
-    </div>
   </div>
 
   <div class="card">
@@ -680,6 +728,60 @@ footer.foot{max-width:1240px;margin:0 auto;padding:22px;font-size:12px;color:var
 </footer>
 
 <div id="modalRoot"></div>
+
+<!-- Modal ทั่วไปสำหรับ confirm/alert (ใช้แทน window.confirm/alert ซึ่งอาจถูกบล็อกในเบราว์เซอร์บางแบบเช่นกัน)
+     อยู่นอกทุกแท็บ เพื่อให้แสดงได้ไม่ว่าจะเปิดแท็บไหนอยู่ -->
+<div id="uiModalOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:12px;padding:24px;max-width:420px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+    <p id="uiModalMessage" style="margin:0 0 18px;font-size:14px;color:#222;white-space:pre-wrap"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button id="uiModalCancel" type="button" style="padding:8px 16px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer;font-size:14px">ยกเลิก</button>
+      <button id="uiModalOk" type="button" style="padding:8px 16px;border:none;background:#0d9488;color:#fff;border-radius:8px;cursor:pointer;font-size:14px">ตกลง</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal สำหรับถามปี/ไตรมาส (ใช้แทน window.prompt ซึ่งอาจถูกบล็อกในเบราว์เซอร์บางแบบ) -->
+<div id="yqModalOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:12px;padding:24px;max-width:420px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+    <h3 style="margin:0 0 8px;font-size:17px">ระบุปี/ไตรมาสของรายงาน</h3>
+    <p id="yqModalFileName" style="margin:0 0 14px;font-size:13px;color:#666;word-break:break-all"></p>
+    <div style="display:flex;gap:10px;margin-bottom:14px">
+      <div style="flex:1">
+        <label style="display:block;font-size:12px;color:#555;margin-bottom:4px">ปี พ.ศ.</label>
+        <input id="yqModalYear" type="number" placeholder="เช่น 2568" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font-size:14px;box-sizing:border-box">
+      </div>
+      <div style="width:110px">
+        <label style="display:block;font-size:12px;color:#555;margin-bottom:4px">ไตรมาส</label>
+        <select id="yqModalQuarter" style="width:100%;padding:8px 10px;border:1px solid #ccc;border-radius:8px;font-size:14px;box-sizing:border-box">
+          <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+        </select>
+      </div>
+    </div>
+    <p id="yqModalError" style="display:none;color:#c0392b;font-size:13px;margin:0 0 10px"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button id="yqModalCancel" type="button" style="padding:8px 16px;border:1px solid #ccc;background:#fff;border-radius:8px;cursor:pointer;font-size:14px">ยกเลิก</button>
+      <button id="yqModalOk" type="button" style="padding:8px 16px;border:none;background:#0d9488;color:#fff;border-radius:8px;cursor:pointer;font-size:14px">ตกลง</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal ตั้ง/เปลี่ยนรหัสรายบุคคล -->
+<div id="pinModalOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;align-items:center;justify-content:center;">
+  <div style="background:#fff;border-radius:12px;padding:24px;max-width:400px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,.25)">
+    <h3 id="pinModalTitle" style="margin:0 0 6px;font-size:17px"></h3>
+    <p id="pinModalSub" class="hint" style="margin:0 0 14px"></p>
+    <label class="fld" for="pinNew1">รหัสใหม่ (ตัวเลข 4–8 หลัก)</label>
+    <input type="password" id="pinNew1" inputmode="numeric" autocomplete="new-password" maxlength="8" style="width:100%;font-size:16px;letter-spacing:.25em">
+    <label class="fld" for="pinNew2" style="margin-top:10px">ยืนยันรหัสใหม่อีกครั้ง</label>
+    <input type="password" id="pinNew2" inputmode="numeric" autocomplete="new-password" maxlength="8" style="width:100%;font-size:16px;letter-spacing:.25em">
+    <p id="pinModalErr" style="color:#c0392b;font-size:13px;min-height:18px;margin:8px 0"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button id="pinModalCancel" type="button" class="btn line">ยกเลิก</button>
+      <button id="pinModalOk" type="button" class="btn">บันทึกรหัส</button>
+    </div>
+  </div>
+</div>
 
 <script type="application/json" id="seed-roster">[{"name":"กิตติพงษ์ เรียบร้อย","position":"อาจารย์แพทย์ระบบประสาท","group":"อาจารย์แพทย์","active":true},{"name":"ปราโมทย์ ทานอุทิศ","position":"อาจารย์แพทย์ระบบลำตัว","group":"อาจารย์แพทย์","active":true},{"name":"กีรติ หงษ์สกุล","position":"อาจารย์แพทย์ระบบลำตัว","group":"อาจารย์แพทย์","active":true},{"name":"จิตต์ปรีดี สังข์ศิริ","position":"อาจารย์แพทย์ระบบลำตัว","group":"อาจารย์แพทย์","active":true},{"name":"สรชา รุกขพันธ์","position":"อาจารย์แพทย์ระบบลำตัว","group":"อาจารย์แพทย์","active":true},{"name":"รุจิมาส คุ้มทอง","position":"อาจารย์แพทย์ระบบประสาท","group":"อาจารย์แพทย์","active":true},{"name":"กิตติพิชญ์ บรรณางกูร","position":"อาจารย์แพทย์ระบบลำตัว","group":"อาจารย์แพทย์","active":true},{"name":"ภูริช เจนจินดามัย","position":"อาจารย์แพทย์ระบบลำตัว","group":"อาจารย์แพทย์","active":true},{"name":"สุรสิทธิ์ อรรคไกรสีห์","position":"อาจารย์แพทย์ระบบลำตัว","group":"อาจารย์แพทย์","active":true},{"name":"จารุเดช วิชัยธรรม","position":"อาจารย์แพทย์ระบบประสาท","group":"อาจารย์แพทย์","active":true},{"name":"คณิศร สังฆะโร","position":"อาจารย์แพทย์ระบบประสาท","group":"อาจารย์แพทย์","active":true},{"name":"ณัฐกมล มณีนวล","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"บรรจง แท่นประมูล","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"สายสมร นวลนิล","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"ชญากานท์ เอียดสุย","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"วันวิสา ศิริพันธ์","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"นลินี โชติพิพัฒน์วรกุล","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"วรนุช รัตนมณี","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"สุชาดา ดวงสุวรรณ","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"ภัชลดา ทองหอม","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"วาทินี อสัมภินวัฒน์","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"วันเพ็ญ เบ็ญสัน","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"สุจิตรา มากท่าแซะ","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"ภูริทัศน์ แก้วศรี","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"โสรญา ยางทอง","position":"พยาบาล","group":"พยาบาล","active":true},{"name":"วิฑูรย์ อุปมัย","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":true},{"name":"อนันตญา เส็นขาว","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":true},{"name":"ชนาภา ฟุ้งชูเกียรติ","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":true},{"name":"นภัสวรรณ บุญนวล","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":true},{"name":"ณัฐวุฒิ พรหมสาลี","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":true},{"name":"โปรยพร พรหมช่วย","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":true},{"name":"พิมพ์ลภัส กัลกะ","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":true},{"name":"ลัดดาวรรณ หลิ้มชู","position":"ผู้ปฏิบัติงานพยาบาล","group":"ผู้ปฏิบัติงานพยาบาล","active":true},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","position":"ผู้ปฏิบัติงานพยาบาล","group":"ผู้ปฏิบัติงานพยาบาล","active":true},{"name":"สิริพรรณ ยะติวัฒน์","position":"ผู้ปฏิบัติงานพยาบาล","group":"ผู้ปฏิบัติงานพยาบาล","active":true},{"name":"ธาริณี บัวสม","position":"พนักงานช่วยการพยาบาล","group":"พนักงานช่วยการพยาบาล","active":true},{"name":"อัญชิษฐา ทองน้อย","position":"พนักงานช่วยการพยาบาล","group":"พนักงานช่วยการพยาบาล","active":true},{"name":"กมลวรรณ ช่วยภักดี","position":"พนักงานช่วยการพยาบาล","group":"พนักงานช่วยการพยาบาล","active":true},{"name":"คันธรส ประสิทธิ์ศรีวงศ์","position":"พนักงานช่วยการพยาบาล","group":"พนักงานช่วยการพยาบาล","active":true},{"name":"สมชาย แซ่อ้วง","position":"ผู้ปฏิบัติงานบริหาร","group":"บุคลากรสนับสนุน","active":true},{"name":"ตะวัน พรหมจรรย์","position":"ผู้ปฏิบัติงานบริหาร","group":"บุคลากรสนับสนุน","active":true},{"name":"สหัทยา บุณยะเวศ","position":"เจ้าหน้าที่บริหารงานทั่วไป","group":"บุคลากรสนับสนุน","active":true},{"name":"นันทวรรณ นพรัตน์","position":"พนักงานทั่วไป","group":"บุคลากรสนับสนุน","active":true},{"name":"สุภาภรณ์ แสงแก้ว","position":"แม่บ้าน","group":"บุคลากรสนับสนุน","active":true},{"name":"พรทิพย์ เกื้อลาย","position":"พนักงานบริการ","group":"บุคลากรสนับสนุน","active":true},{"name":"จิตติมา ละอองพันธุ์","position":"พนักงานบริการ","group":"บุคลากรสนับสนุน","active":true},{"name":"อนุชิด หิรัญสาย","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":true},{"name":"อิทธิชัย","position":"อาจารย์แพทย์","group":"อาจารย์แพทย์","active":false},{"name":"กันต์ ลัทธพรรณงาม","position":"แพทย์ประจำบ้านต่อยอด","group":"อาจารย์แพทย์","active":false},{"name":"สุรสีห์ ศรีหสาร","position":"แพทย์ประจำบ้านต่อยอด","group":"อาจารย์แพทย์","active":false},{"name":"ศุภวุฒิ ขันตยานุวัฒน์","position":"แพทย์ประจำบ้านต่อยอด","group":"อาจารย์แพทย์","active":false},{"name":"พณัฐ นิสิตโยธากุล","position":"แพทย์ประจำบ้านต่อยอด","group":"อาจารย์แพทย์","active":false},{"name":"วรฉัตร","position":"แพทย์ประจำบ้านต่อยอด","group":"อาจารย์แพทย์","active":false},{"name":"สิทธิชัย","position":"แพทย์ประจำบ้านต่อยอด","group":"อาจารย์แพทย์","active":false},{"name":"เชี่ยวชาญ","position":"แพทย์ประจำบ้านต่อยอด","group":"อาจารย์แพทย์","active":false},{"name":"กนกวรรณ","position":"พยาบาล","group":"พยาบาล","active":false},{"name":"ชนกนก จารุกรโสภณ","position":"พยาบาล","group":"พยาบาล","active":false},{"name":"รุ่งทิพย์","position":"พยาบาล","group":"พยาบาล","active":false},{"name":"เรวดี หนูคง","position":"พยาบาล","group":"พยาบาล","active":false},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":false},{"name":"เจษฎา นนทสิทธิ์","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":false},{"name":"จินต์จุฑา","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":false},{"name":"วชิระ คงสามารถวัฒนา","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":false},{"name":"สัมฤทธิ์ เรืองจันทร์","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":false},{"name":"สุมาดี","position":"นักรังสีการแพทย์","group":"นักรังสีการแพทย์","active":false},{"name":"ฐิติมา มณีโชติ","position":"ผู้ปฏิบัติงานพยาบาล","group":"ผู้ปฏิบัติงานพยาบาล","active":false},{"name":"วนิดา จิตรมั่น","position":"ผู้ปฏิบัติงานพยาบาล","group":"ผู้ปฏิบัติงานพยาบาล","active":false},{"name":"พรนภา มุสิกพันธ์","position":"ผู้ปฏิบัติงานพยาบาล","group":"ผู้ปฏิบัติงานพยาบาล","active":false},{"name":"กาญจนี พลายแก้ว","position":"ยังไม่ระบุตำแหน่ง","group":"ยังไม่ระบุตำแหน่ง","active":false}]</script>
 <script type="application/json" id="seed-reports">[{"yearBE":2560,"quarter":4,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.903,"eye":0.943,"skin":0.937},{"name":"กีรติ หงษ์สกุล","effective":0.043,"eye":0.043,"skin":0.043},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.057,"eye":0.053,"skin":0.05},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.053,"eye":0.053,"skin":0.053},{"name":"สรชา รุกขพันธ์","effective":0.103,"eye":0.103,"skin":0.103},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.903,"eye":0.903,"skin":0.903},{"name":"รุจิมาส คุ้มทอง","effective":2.19,"eye":2.19,"skin":2.19},{"name":"วิฑูรย์ อุปมัย","effective":0.063,"eye":0.063,"skin":0.063},{"name":"วชิระ คงสามารถวัฒนา","effective":0.097,"eye":0.097,"skin":0.09},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.17,"eye":0.18,"skin":0.177},{"name":"รุ่งทิพย์","effective":0.06,"eye":0.06,"skin":0.06},{"name":"ณัฐกมล มณีนวล","effective":0.033,"eye":0.033,"skin":0.037},{"name":"สายสมร นวลนิล","effective":0.227,"eye":0.257,"skin":0.227},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.033,"eye":0.033,"skin":0.037},{"name":"ชญากานท์ เอียดสุย","effective":0.04,"eye":0.04,"skin":0.04},{"name":"บรรจง แท่นประมูล","effective":0.213,"eye":0.243,"skin":0.28},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.001,"eye":0.001,"skin":0.001},{"name":"กาญจนี พลายแก้ว","effective":0.047,"eye":0.047,"skin":0.047},{"name":"สมชาย แซ่อ้วง","effective":0.001,"eye":0.001,"skin":0.001},{"name":"นันทวรรณ นพรัตน์","effective":0.037,"eye":0.037,"skin":0.033}]},{"yearBE":2561,"quarter":1,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.797,"eye":0.853,"skin":0.867},{"name":"กีรติ หงษ์สกุล","effective":0.047,"eye":0.047,"skin":0.047},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.173,"eye":0.18,"skin":0.18},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.001,"eye":0.001,"skin":0.001},{"name":"สรชา รุกขพันธ์","effective":0.001,"eye":0.001,"skin":0.001},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.001,"eye":0.001,"skin":0.001},{"name":"รุจิมาส คุ้มทอง","effective":1.633,"eye":1.633,"skin":1.607},{"name":"วิฑูรย์ อุปมัย","effective":0.037,"eye":0.037,"skin":0.037},{"name":"วชิระ คงสามารถวัฒนา","effective":0.48,"eye":0.5,"skin":0.5},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.06,"eye":0.057,"skin":0.047},{"name":"รุ่งทิพย์","effective":0.001,"eye":0.001,"skin":0.001},{"name":"ณัฐกมล มณีนวล","effective":0.001,"eye":0.001,"skin":0.001},{"name":"สายสมร นวลนิล","effective":0.393,"eye":0.42,"skin":0.423},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.001,"eye":0.001,"skin":0.033},{"name":"ชญากานท์ เอียดสุย","effective":0.001,"eye":0.001,"skin":0.001},{"name":"บรรจง แท่นประมูล","effective":0.173,"eye":0.167,"skin":0.16},{"name":"สัมฤทธิ์ เรืองจันทร์","effective":0.001,"eye":0.001,"skin":0.001},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.001,"eye":0.001,"skin":0.001},{"name":"กาญจนี พลายแก้ว","effective":0.001,"eye":0.001,"skin":0.001},{"name":"สมชาย แซ่อ้วง","effective":0.001,"eye":0.001,"skin":0.001},{"name":"นันทวรรณ นพรัตน์","effective":0.001,"eye":null,"skin":0.001},{"name":"วรนุช รัตนมณี","effective":null,"eye":null,"skin":0.001}]},{"yearBE":2561,"quarter":2,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.34,"eye":null,"skin":null},{"name":"กีรติ หงษ์สกุล","effective":0.063,"eye":null,"skin":null},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.05,"eye":null,"skin":null},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.001,"eye":null,"skin":null},{"name":"สรชา รุกขพันธ์","effective":0.043,"eye":null,"skin":null},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.907,"eye":null,"skin":null},{"name":"รุจิมาส คุ้มทอง","effective":0.967,"eye":null,"skin":null},{"name":"วิฑูรย์ อุปมัย","effective":0.037,"eye":null,"skin":null},{"name":"วชิระ คงสามารถวัฒนา","effective":0.05,"eye":null,"skin":null},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.06,"eye":null,"skin":null},{"name":"รุ่งทิพย์","effective":0.09,"eye":null,"skin":null},{"name":"ณัฐกมล มณีนวล","effective":0.033,"eye":null,"skin":null},{"name":"สายสมร นวลนิล","effective":0.163,"eye":null,"skin":null},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.04,"eye":null,"skin":null},{"name":"ชญากานท์ เอียดสุย","effective":0.001,"eye":null,"skin":null},{"name":"บรรจง แท่นประมูล","effective":0.05,"eye":null,"skin":null},{"name":"สัมฤทธิ์ เรืองจันทร์","effective":0.001,"eye":null,"skin":null},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.001,"eye":null,"skin":null},{"name":"กาญจนี พลายแก้ว","effective":0.001,"eye":null,"skin":null},{"name":"สมชาย แซ่อ้วง","effective":0.001,"eye":null,"skin":null},{"name":"นันทวรรณ นพรัตน์","effective":0.001,"eye":null,"skin":null}]},{"yearBE":2561,"quarter":3,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.553,"eye":0.553,"skin":0.6},{"name":"กีรติ หงษ์สกุล","effective":0.037,"eye":0.037,"skin":0.04},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.001,"eye":0.001,"skin":0.001},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.001,"eye":0.001,"skin":0.001},{"name":"สรชา รุกขพันธ์","effective":0.047,"eye":0.043,"skin":0.04},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.433,"eye":0.527,"skin":0.647},{"name":"รุจิมาส คุ้มทอง","effective":1.247,"eye":1.287,"skin":1.273},{"name":"วิฑูรย์ อุปมัย","effective":0.001,"eye":0.001,"skin":0.001},{"name":"วชิระ คงสามารถวัฒนา","effective":0.053,"eye":0.047,"skin":0.04},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.073,"eye":0.067,"skin":0.06},{"name":"รุ่งทิพย์","effective":0.001,"eye":0.001,"skin":0.001},{"name":"ณัฐกมล มณีนวล","effective":0.001,"eye":0.001,"skin":0.001},{"name":"สายสมร นวลนิล","effective":0.173,"eye":0.177,"skin":0.173},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.033,"eye":0.033,"skin":0.001},{"name":"ชญากานท์ เอียดสุย","effective":0.001,"eye":0.001,"skin":0.001},{"name":"บรรจง แท่นประมูล","effective":0.1,"eye":0.113,"skin":0.107},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.04,"eye":0.04,"skin":0.04},{"name":"ชนกนก จารุกรโสภณ","effective":0.001,"eye":0.001,"skin":0.001},{"name":"วันวิสา ศิริพันธ์","effective":0.001,"eye":0.001,"skin":0.001},{"name":"วรนุช รัตนมณี","effective":0.05,"eye":0.05,"skin":0.047},{"name":"สัมฤทธิ์ เรืองจันทร์","effective":0.001,"eye":0.001,"skin":0.001},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.001,"eye":0.001,"skin":0.001},{"name":"กาญจนี พลายแก้ว","effective":0.001,"eye":0.001,"skin":0.001},{"name":"วนิดา จิตรมั่น","effective":0.053,"eye":0.053,"skin":0.053},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.001,"eye":0.001,"skin":0.001},{"name":"สมชาย แซ่อ้วง","effective":0.001,"eye":0.001,"skin":0.001},{"name":"นันทวรรณ นพรัตน์","effective":0.033,"eye":0.033,"skin":0.033}]},{"yearBE":2561,"quarter":4,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.473,"eye":0.513,"skin":0.52},{"name":"กีรติ หงษ์สกุล","effective":0.04,"eye":0.04,"skin":0.04},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.001,"eye":0.001,"skin":0.001},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.001,"eye":0.001,"skin":0.001},{"name":"สรชา รุกขพันธ์","effective":0.057,"eye":0.057,"skin":0.057},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.547,"eye":0.54,"skin":0.52},{"name":"รุจิมาส คุ้มทอง","effective":0.647,"eye":0.867,"skin":1.14},{"name":"ภูริช เจนจินดามัย","effective":0.247,"eye":0.233,"skin":0.22},{"name":"สิทธิชัย","effective":0.001,"eye":0.001,"skin":0.001},{"name":"เชี่ยวชาญ","effective":0.04,"eye":0.04,"skin":0.001},{"name":"วิฑูรย์ อุปมัย","effective":0.05,"eye":0.05,"skin":0.047},{"name":"วชิระ คงสามารถวัฒนา","effective":0.04,"eye":0.033,"skin":0.001},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.117,"eye":0.127,"skin":0.123},{"name":"รุ่งทิพย์","effective":0.04,"eye":0.04,"skin":0.04},{"name":"ณัฐกมล มณีนวล","effective":0.033,"eye":0.033,"skin":0.001},{"name":"สายสมร นวลนิล","effective":0.117,"eye":0.11,"skin":0.1},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.04,"eye":0.04,"skin":0.04},{"name":"ชญากานท์ เอียดสุย","effective":0.033,"eye":0.033,"skin":0.001},{"name":"บรรจง แท่นประมูล","effective":0.063,"eye":0.06,"skin":0.053},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.083,"eye":0.083,"skin":0.083},{"name":"ชนกนก จารุกรโสภณ","effective":0.001,"eye":0.001,"skin":0.001},{"name":"วันวิสา ศิริพันธ์","effective":0.04,"eye":0.04,"skin":0.033},{"name":"วรนุช รัตนมณี","effective":0.057,"eye":0.057,"skin":0.057},{"name":"สัมฤทธิ์ เรืองจันทร์","effective":0.001,"eye":0.001,"skin":0.001},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.001,"eye":0.001,"skin":0.001},{"name":"กาญจนี พลายแก้ว","effective":0.053,"eye":0.053,"skin":0.053},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.04,"eye":0.04,"skin":0.04},{"name":"วนิดา จิตรมั่น","effective":0.04,"eye":0.04,"skin":0.04},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.001,"eye":0.001,"skin":0.001},{"name":"สมชาย แซ่อ้วง","effective":0.04,"eye":0.04,"skin":0.04},{"name":"นันทวรรณ นพรัตน์","effective":0.067,"eye":0.067,"skin":0.06}]},{"yearBE":2562,"quarter":1,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.41,"eye":1.16,"skin":1.17},{"name":"กีรติ หงษ์สกุล","effective":0.1,"eye":0.56,"skin":0.6},{"name":"สรชา รุกขพันธ์","effective":0.11,"eye":0.29,"skin":0.32},{"name":"รุจิมาส คุ้มทอง","effective":0.34,"eye":0.66,"skin":0.68},{"name":"ภูริช เจนจินดามัย","effective":0.09,"eye":0.2,"skin":0.21},{"name":"สิทธิชัย","effective":0.02,"eye":0.23,"skin":0.26},{"name":"เชี่ยวชาญ","effective":0.08,"eye":0.83,"skin":0.85},{"name":"วิฑูรย์ อุปมัย","effective":0.06,"eye":0.22,"skin":0.26},{"name":"วชิระ คงสามารถวัฒนา","effective":0.09,"eye":0.18,"skin":0.19},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.09,"eye":0.19,"skin":0.18},{"name":"รุ่งทิพย์","effective":0.07,"eye":0.16,"skin":0.16},{"name":"ณัฐกมล มณีนวล","effective":0.03,"eye":0.25,"skin":0.24},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.02,"eye":0.29,"skin":0.31},{"name":"ชญากานท์ เอียดสุย","effective":0.03,"eye":0.28,"skin":0.31},{"name":"บรรจง แท่นประมูล","effective":0.07,"eye":0.16,"skin":0.14},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.03,"eye":0.06,"skin":0.08},{"name":"ชนกนก จารุกรโสภณ","effective":0.02,"eye":0.04,"skin":0.04},{"name":"วันวิสา ศิริพันธ์","effective":0.07,"eye":0.16,"skin":0.17},{"name":"วรนุช รัตนมณี","effective":0.05,"eye":0.33,"skin":0.3},{"name":"สัมฤทธิ์ เรืองจันทร์","effective":0.05,"eye":0.05,"skin":0.05},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.01,"eye":0.01,"skin":0.01},{"name":"กาญจนี พลายแก้ว","effective":0.17,"eye":0.17,"skin":0.17},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.03,"eye":0.03,"skin":0.03},{"name":"วนิดา จิตรมั่น","effective":0.17,"eye":0.16,"skin":0.17},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.02,"eye":0.01,"skin":0.02},{"name":"สมชาย แซ่อ้วง","effective":0.06,"eye":0.06,"skin":0.06},{"name":"นันทวรรณ นพรัตน์","effective":0.01,"eye":0.01,"skin":0.01}]},{"yearBE":2562,"quarter":2,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.4,"eye":1.35,"skin":1.37},{"name":"กีรติ หงษ์สกุล","effective":0.08,"eye":0.44,"skin":0.49},{"name":"สรชา รุกขพันธ์","effective":0.11,"eye":0.53,"skin":0.55},{"name":"รุจิมาส คุ้มทอง","effective":0.2,"eye":0.37,"skin":0.39},{"name":"ภูริช เจนจินดามัย","effective":0.04,"eye":0.11,"skin":0.13},{"name":"เชี่ยวชาญ","effective":0.02,"eye":0.93,"skin":0.94},{"name":"วิฑูรย์ อุปมัย","effective":0.03,"eye":0.07,"skin":0.08},{"name":"วชิระ คงสามารถวัฒนา","effective":0.07,"eye":0.19,"skin":0.18},{"name":"รุ่งทิพย์","effective":0.03,"eye":0.05,"skin":0.06},{"name":"ณัฐกมล มณีนวล","effective":0.02,"eye":0.05,"skin":0.07},{"name":"สายสมร นวลนิล","effective":0.02,"eye":0.22,"skin":0.22},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.02,"eye":0.18,"skin":0.2},{"name":"ชญากานท์ เอียดสุย","effective":0.05,"eye":0.11,"skin":0.11},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.02,"eye":0.19,"skin":0.2},{"name":"ชนกนก จารุกรโสภณ","effective":0.01,"eye":0.04,"skin":0.05},{"name":"วันวิสา ศิริพันธ์","effective":0.08,"eye":0.15,"skin":0.15},{"name":"วรนุช รัตนมณี","effective":0.09,"eye":0.4,"skin":0.39},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.05,"eye":0.05,"skin":0.05},{"name":"กาญจนี พลายแก้ว","effective":0.02,"eye":0.02,"skin":0.02},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.03,"eye":0.03,"skin":0.03},{"name":"วนิดา จิตรมั่น","effective":0.08,"eye":0.08,"skin":0.08},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.02,"eye":0.02,"skin":0.02},{"name":"นันทวรรณ นพรัตน์","effective":0.05,"eye":0.04,"skin":0.05},{"name":"ปราโมทย์ ทานอุทิศ","effective":null,"eye":0.05,"skin":0.05},{"name":"สิทธิชัย","effective":null,"eye":0.21,"skin":0.18},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":null,"eye":0.26,"skin":0.24},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":null,"eye":0.14,"skin":0.14},{"name":"บรรจง แท่นประมูล","effective":null,"eye":0.03,"skin":0.04}]},{"yearBE":2562,"quarter":3,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.38,"eye":1.08,"skin":1.1},{"name":"กีรติ หงษ์สกุล","effective":0.13,"eye":0.98,"skin":1.04},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.09,"eye":0.16,"skin":0.16},{"name":"สรชา รุกขพันธ์","effective":0.18,"eye":2.81,"skin":2.84},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.09,"eye":0.21,"skin":0.22},{"name":"ภูริช เจนจินดามัย","effective":0.09,"eye":0.22,"skin":0.23},{"name":"สิทธิชัย","effective":0.18,"eye":0.38,"skin":0.39},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.1,"eye":0.22,"skin":0.22},{"name":"วรฉัตร","effective":0.12,"eye":3.05,"skin":3.1},{"name":"เชี่ยวชาญ","effective":0.05,"eye":0.1,"skin":0.11},{"name":"วิฑูรย์ อุปมัย","effective":0.08,"eye":0.14,"skin":0.15},{"name":"วชิระ คงสามารถวัฒนา","effective":0.11,"eye":0.22,"skin":0.23},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.16,"eye":0.33,"skin":0.33},{"name":"รุ่งทิพย์","effective":0.04,"eye":0.15,"skin":0.17},{"name":"ณัฐกมล มณีนวล","effective":0.0,"eye":0.05,"skin":0.05},{"name":"สายสมร นวลนิล","effective":0.01,"eye":0.39,"skin":0.39},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.03,"eye":0.26,"skin":0.28},{"name":"ชญากานท์ เอียดสุย","effective":0.06,"eye":0.15,"skin":0.17},{"name":"บรรจง แท่นประมูล","effective":0.01,"eye":0.02,"skin":0.03},{"name":"วันวิสา ศิริพันธ์","effective":0.01,"eye":0.01,"skin":0.01},{"name":"วรนุช รัตนมณี","effective":0.15,"eye":0.28,"skin":0.29},{"name":"กาญจนี พลายแก้ว","effective":0.08,"eye":0.07,"skin":0.08},{"name":"ปราโมทย์ ทานอุทิศ","effective":null,"eye":0.02,"skin":0.02},{"name":"ชนกนก จารุกรโสภณ","effective":null,"eye":null,"skin":0.02}]},{"yearBE":2563,"quarter":1,"records":[{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.01,"eye":0.01,"skin":0.01},{"name":"สัมฤทธิ์ เรืองจันทร์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สมชาย แซ่อ้วง","effective":0.15,"eye":0.15,"skin":0.15},{"name":"นันทวรรณ นพรัตน์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วนิดา จิตรมั่น","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.0,"eye":0.0,"skin":0.0},{"name":"กิตติพงษ์ เรียบร้อย","effective":0.24,"eye":0.57,"skin":0.54},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.03,"eye":0.08,"skin":0.08},{"name":"กีรติ หงษ์สกุล","effective":0.04,"eye":0.41,"skin":0.4},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.02,"eye":0.11,"skin":0.1},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.0,"eye":0.04,"skin":0.02},{"name":"รุจิมาส คุ้มทอง","effective":0.07,"eye":1.75,"skin":1.71},{"name":"สรชา รุกขพันธ์","effective":0.33,"eye":0.84,"skin":0.82},{"name":"ณัฐกมล มณีนวล","effective":0.03,"eye":0.12,"skin":0.11},{"name":"บรรจง แท่นประมูล","effective":0.0,"eye":0.04,"skin":0.05},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.04,"eye":0.08,"skin":0.07},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.02,"eye":0.13,"skin":0.09},{"name":"รุ่งทิพย์","effective":0.02,"eye":0.13,"skin":0.09},{"name":"วิฑูรย์ อุปมัย","effective":0.02,"eye":0.07,"skin":0.07},{"name":"สายสมร นวลนิล","effective":0.04,"eye":0.12,"skin":0.1},{"name":"ชญากานท์ เอียดสุย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วชิระ คงสามารถวัฒนา","effective":0.0,"eye":0.14,"skin":0.13},{"name":"วันวิสา ศิริพันธ์","effective":0.04,"eye":0.29,"skin":0.3},{"name":"วรนุช รัตนมณี","effective":0.07,"eye":0.2,"skin":0.18},{"name":"ชนกนก จารุกรโสภณ","effective":0.01,"eye":0.11,"skin":0.1},{"name":"ภูริช เจนจินดามัย","effective":0.14,"eye":0.22,"skin":0.19},{"name":"วรฉัตร","effective":0.0,"eye":0.02,"skin":0.02},{"name":"เชี่ยวชาญ","effective":0.01,"eye":0.28,"skin":0.25},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.33,"eye":0.69,"skin":0.67}]},{"yearBE":2563,"quarter":2,"records":[{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สัมฤทธิ์ เรืองจันทร์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สมชาย แซ่อ้วง","effective":0.06,"eye":0.06,"skin":0.05},{"name":"วนิดา จิตรมั่น","effective":0.0,"eye":0.0,"skin":0.0},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.02,"eye":0.02,"skin":0.0},{"name":"กิตติพงษ์ เรียบร้อย","effective":0.03,"eye":0.09,"skin":0.09},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.0,"eye":0.05,"skin":0.05},{"name":"กีรติ หงษ์สกุล","effective":0.07,"eye":0.57,"skin":0.53},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.05,"eye":0.13,"skin":0.12},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.0,"eye":0.09,"skin":0.08},{"name":"สรชา รุกขพันธ์","effective":0.37,"eye":1.44,"skin":1.41},{"name":"ณัฐกมล มณีนวล","effective":0.02,"eye":0.05,"skin":0.02},{"name":"บรรจง แท่นประมูล","effective":0.02,"eye":0.22,"skin":0.24},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.02,"eye":0.07,"skin":0.06},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.03,"eye":0.28,"skin":0.33},{"name":"รุ่งทิพย์","effective":0.02,"eye":0.08,"skin":0.08},{"name":"วิฑูรย์ อุปมัย","effective":0.02,"eye":0.08,"skin":0.08},{"name":"สายสมร นวลนิล","effective":0.03,"eye":0.14,"skin":0.14},{"name":"ชญากานท์ เอียดสุย","effective":0.06,"eye":0.12,"skin":0.12},{"name":"วันวิสา ศิริพันธ์","effective":0.02,"eye":0.09,"skin":0.09},{"name":"วชิระ คงสามารถวัฒนา","effective":0.06,"eye":0.12,"skin":0.12},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.01,"eye":0.1,"skin":0.09},{"name":"ชนกนก จารุกรโสภณ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.06,"eye":0.12,"skin":0.12},{"name":"สิทธิชัย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วรฉัตร","effective":0.0,"eye":0.03,"skin":0.03},{"name":"เชี่ยวชาญ","effective":0.05,"eye":0.8,"skin":0.79},{"name":"รุจิมาส คุ้มทอง","effective":0.63,"eye":2.13,"skin":2.04},{"name":"นันทวรรณ นพรัตน์","effective":0.09,"eye":0.09,"skin":0.09},{"name":"วรนุช รัตนมณี","effective":0.16,"eye":0.4,"skin":0.38},{"name":"ภูริช เจนจินดามัย","effective":0.11,"eye":0.25,"skin":0.24}]},{"yearBE":2563,"quarter":3,"records":[{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สัมฤทธิ์ เรืองจันทร์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สมชาย แซ่อ้วง","effective":0.18,"eye":0.18,"skin":0.18},{"name":"นันทวรรณ นพรัตน์","effective":0.07,"eye":0.07,"skin":0.07},{"name":"วนิดา จิตรมั่น","effective":0.09,"eye":0.09,"skin":0.08},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.01,"eye":0.01,"skin":0.01},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.1,"eye":0.1,"skin":0.1},{"name":"กิตติพงษ์ เรียบร้อย","effective":0.46,"eye":1.01,"skin":0.97},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.0,"eye":0.04,"skin":0.04},{"name":"กีรติ หงษ์สกุล","effective":0.17,"eye":0.96,"skin":0.91},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.02,"eye":0.06,"skin":0.05},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"รุจิมาส คุ้มทอง","effective":0.54,"eye":1.32,"skin":1.51},{"name":"สรชา รุกขพันธ์","effective":0.62,"eye":2.34,"skin":2.34},{"name":"ณัฐกมล มณีนวล","effective":0.03,"eye":0.08,"skin":0.08},{"name":"บรรจง แท่นประมูล","effective":0.07,"eye":0.2,"skin":0.23},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.06,"eye":0.3,"skin":0.29},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.02,"eye":0.63,"skin":0.62},{"name":"รุ่งทิพย์","effective":0.04,"eye":0.14,"skin":0.14},{"name":"วิฑูรย์ อุปมัย","effective":0.09,"eye":0.25,"skin":0.24},{"name":"สายสมร นวลนิล","effective":0.05,"eye":0.19,"skin":0.18},{"name":"วชิระ คงสามารถวัฒนา","effective":0.14,"eye":0.29,"skin":0.27},{"name":"วันวิสา ศิริพันธ์","effective":0.06,"eye":0.18,"skin":0.16},{"name":"วรนุช รัตนมณี","effective":0.17,"eye":0.46,"skin":0.45},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.08,"eye":0.22,"skin":0.21},{"name":"ชนกนก จารุกรโสภณ","effective":0.04,"eye":0.19,"skin":0.18},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.06,"eye":0.14,"skin":0.13},{"name":"สิทธิชัย","effective":0.05,"eye":0.11,"skin":0.09},{"name":"ภูริช เจนจินดามัย","effective":0.04,"eye":0.16,"skin":0.15},{"name":"วรฉัตร","effective":0.48,"eye":1.43,"skin":1.41},{"name":"เชี่ยวชาญ","effective":0.03,"eye":0.08,"skin":0.08},{"name":"อิทธิชัย","effective":0.24,"eye":4.15,"skin":4.87},{"name":"สุจิตรา มากท่าแซะ","effective":0.03,"eye":0.08,"skin":0.08},{"name":"กนกวรรณ","effective":0.01,"eye":0.05,"skin":0.05},{"name":"เรวดี หนูคง","effective":0.0,"eye":0.02,"skin":0.02},{"name":"ภัชลดา ทองหอม","effective":0.05,"eye":0.28,"skin":0.27},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.03,"eye":0.03,"skin":0.03},{"name":"วาทินี อสัมภินวัฒน์","effective":0.04,"eye":0.04,"skin":0.04},{"name":"ภูริทัศน์ แก้วศรี","effective":0.05,"eye":0.13,"skin":0.12},{"name":"ธาริณี บัวสม","effective":0.05,"eye":0.05,"skin":0.05},{"name":"ฐิติมา มณีโชติ","effective":0.1,"eye":0.1,"skin":0.09},{"name":"พรนภา มุสิกพันธ์","effective":0.13,"eye":0.13,"skin":0.13},{"name":"อัญชิษฐา ทองน้อย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สหัทยา บุณยะเวศ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"พรทิพย์ เกื้อลาย","effective":0.06,"eye":0.06,"skin":0.05},{"name":"จิตติมา ละอองพันธุ์","effective":0.05,"eye":0.05,"skin":0.05},{"name":"อนันตญา เส็นขาว","effective":0.03,"eye":0.03,"skin":0.03},{"name":"ชญากานท์ เอียดสุย","effective":0.05,"eye":0.16,"skin":0.12},{"name":"สุชาดา ดวงสุวรรณ","effective":0.0,"eye":0.08,"skin":0.07}]},{"yearBE":2563,"quarter":4,"records":[{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":0.08,"eye":0.08,"skin":0.08},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วาทินี อสัมภินวัฒน์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วนิดา จิตรมั่น","effective":0.07,"eye":0.07,"skin":0.07},{"name":"สัมฤทธิ์ เรืองจันทร์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สมชาย แซ่อ้วง","effective":0.15,"eye":0.15,"skin":0.15},{"name":"นันทวรรณ นพรัตน์","effective":0.02,"eye":0.02,"skin":0.01},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.02,"eye":0.02,"skin":0.01},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สุมาดี","effective":0.07,"eye":0.07,"skin":0.05},{"name":"พณัฐ นิสิตโยธากุล","effective":0.27,"eye":0.26,"skin":0.23},{"name":"ชนกนก จารุกรโสภณ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วรฉัตร","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ธาริณี บัวสม","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ฐิติมา มณีโชติ","effective":0.05,"eye":0.05,"skin":0.04},{"name":"พรนภา มุสิกพันธ์","effective":0.04,"eye":0.04,"skin":0.04},{"name":"อัญชิษฐา ทองน้อย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สหัทยา บุณยะเวศ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"พรทิพย์ เกื้อลาย","effective":0.01,"eye":0.01,"skin":0.01},{"name":"จิตติมา ละอองพันธุ์","effective":0.02,"eye":0.02,"skin":0.02},{"name":"อนันตญา เส็นขาว","effective":0.0,"eye":0.0,"skin":0.0},{"name":"จินต์จุฑา","effective":0.0,"eye":0.0,"skin":0.0},{"name":"เชี่ยวชาญ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"จารุเดช วิชัยธรรม","effective":0.0,"eye":0.17,"skin":0.17},{"name":"กิตติพงษ์ เรียบร้อย","effective":0.16,"eye":0.56,"skin":0.58},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.0,"eye":0.01,"skin":0.01},{"name":"กีรติ หงษ์สกุล","effective":0.14,"eye":0.98,"skin":0.93},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"รุจิมาส คุ้มทอง","effective":1.42,"eye":3.24,"skin":3.65},{"name":"สรชา รุกขพันธ์","effective":0.64,"eye":1.18,"skin":1.33},{"name":"ณัฐกมล มณีนวล","effective":0.0,"eye":0.12,"skin":0.12},{"name":"บรรจง แท่นประมูล","effective":0.04,"eye":0.12,"skin":0.12},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.03,"eye":0.12,"skin":0.12},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.0,"eye":0.17,"skin":0.15},{"name":"รุ่งทิพย์","effective":0.01,"eye":0.06,"skin":0.06},{"name":"วิฑูรย์ อุปมัย","effective":0.06,"eye":0.24,"skin":0.25},{"name":"สายสมร นวลนิล","effective":0.05,"eye":0.11,"skin":0.11},{"name":"ชญากานท์ เอียดสุย","effective":0.04,"eye":0.08,"skin":0.06},{"name":"วชิระ คงสามารถวัฒนา","effective":0.01,"eye":0.09,"skin":0.08},{"name":"วันวิสา ศิริพันธ์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วรนุช รัตนมณี","effective":0.18,"eye":0.37,"skin":0.37},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.0,"eye":0.2,"skin":0.18},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.02,"eye":0.1,"skin":0.09},{"name":"ภูริช เจนจินดามัย","effective":0.0,"eye":0.02,"skin":0.02},{"name":"อิทธิชัย","effective":0.16,"eye":2.83,"skin":2.77},{"name":"สุจิตรา มากท่าแซะ","effective":0.02,"eye":0.08,"skin":0.08},{"name":"กนกวรรณ","effective":0.03,"eye":0.1,"skin":0.1},{"name":"เรวดี หนูคง","effective":0.02,"eye":0.08,"skin":0.08},{"name":"สุชาดา ดวงสุวรรณ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ภัชลดา ทองหอม","effective":0.02,"eye":0.13,"skin":0.13},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.0,"eye":0.0,"skin":0.0}]},{"yearBE":2564,"quarter":1,"records":[{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สมชาย แซ่อ้วง","effective":0.05,"eye":0.05,"skin":0.05},{"name":"วนิดา จิตรมั่น","effective":0.07,"eye":0.07,"skin":0.07},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.03,"eye":0.03,"skin":0.02},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.05,"eye":0.05,"skin":0.05},{"name":"ธาริณี บัวสม","effective":0.03,"eye":0.03,"skin":0.03},{"name":"ฐิติมา มณีโชติ","effective":0.13,"eye":0.13,"skin":0.13},{"name":"พรนภา มุสิกพันธ์","effective":0.1,"eye":0.1,"skin":0.1},{"name":"อัญชิษฐา ทองน้อย","effective":0.02,"eye":0.02,"skin":0.02},{"name":"สหัทยา บุณยะเวศ","effective":0.02,"eye":0.02,"skin":0.02},{"name":"พรทิพย์ เกื้อลาย","effective":0.1,"eye":0.1,"skin":0.1},{"name":"จิตติมา ละอองพันธุ์","effective":0.05,"eye":0.05,"skin":0.04},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":0.04,"eye":0.02,"skin":0.02},{"name":"จินต์จุฑา","effective":0.03,"eye":0.07,"skin":0.07},{"name":"สุภาภรณ์ แสงแก้ว","effective":0.04,"eye":0.04,"skin":0.04},{"name":"เชี่ยวชาญ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.0,"eye":0.0,"skin":0.0},{"name":"กีรติ หงษ์สกุล","effective":0.18,"eye":1.33,"skin":1.26},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.04,"eye":0.08,"skin":0.08},{"name":"สรชา รุกขพันธ์","effective":1.11,"eye":2.69,"skin":2.66},{"name":"ณัฐกมล มณีนวล","effective":0.03,"eye":0.17,"skin":0.14},{"name":"บรรจง แท่นประมูล","effective":0.15,"eye":0.29,"skin":0.28},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.12,"eye":0.25,"skin":0.27},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.03,"eye":0.29,"skin":0.25},{"name":"รุ่งทิพย์","effective":0.03,"eye":0.1,"skin":0.09},{"name":"วิฑูรย์ อุปมัย","effective":0.1,"eye":0.2,"skin":0.2},{"name":"สายสมร นวลนิล","effective":0.07,"eye":0.08,"skin":0.08},{"name":"ชญากานท์ เอียดสุย","effective":0.16,"eye":0.57,"skin":0.56},{"name":"วชิระ คงสามารถวัฒนา","effective":0.1,"eye":0.18,"skin":0.17},{"name":"วันวิสา ศิริพันธ์","effective":0.0,"eye":0.02,"skin":0.02},{"name":"วรนุช รัตนมณี","effective":0.04,"eye":0.09,"skin":0.05},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.12,"eye":0.06,"skin":0.06},{"name":"สุมาดี","effective":0.07,"eye":0.08,"skin":0.07},{"name":"ภูริช เจนจินดามัย","effective":0.51,"eye":0.89,"skin":0.84},{"name":"อิทธิชัย","effective":0.11,"eye":1.88,"skin":1.79},{"name":"สุจิตรา มากท่าแซะ","effective":0.04,"eye":0.09,"skin":0.06},{"name":"กนกวรรณ","effective":0.04,"eye":0.1,"skin":0.1},{"name":"เรวดี หนูคง","effective":0.02,"eye":0.02,"skin":0.0},{"name":"สุชาดา ดวงสุวรรณ","effective":0.01,"eye":0.05,"skin":0.04},{"name":"ภัชลดา ทองหอม","effective":0.02,"eye":0.05,"skin":0.05},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.0,"eye":0.0,"skin":0.0},{"name":"อนันตญา เส็นขาว","effective":0.03,"eye":0.1,"skin":0.1},{"name":"นันทวรรณ นพรัตน์","effective":0.08,"eye":0.08,"skin":0.08},{"name":"กิตติพงษ์ เรียบร้อย","effective":0.17,"eye":0.96,"skin":0.94},{"name":"รุจิมาส คุ้มทอง","effective":0.38,"eye":1.03,"skin":1.2},{"name":"พณัฐ นิสิตโยธากุล","effective":0.06,"eye":0.59,"skin":0.58}]},{"yearBE":2564,"quarter":2,"records":[{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สมชาย แซ่อ้วง","effective":0.0,"eye":0.0,"skin":0.0},{"name":"นันทวรรณ นพรัตน์","effective":0.05,"eye":0.05,"skin":0.05},{"name":"วนิดา จิตรมั่น","effective":0.05,"eye":0.05,"skin":0.05},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.04,"eye":0.04,"skin":0.04},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.02,"eye":0.02,"skin":0.02},{"name":"ธาริณี บัวสม","effective":0.02,"eye":0.02,"skin":0.02},{"name":"ฐิติมา มณีโชติ","effective":0.1,"eye":0.1,"skin":0.08},{"name":"พรนภา มุสิกพันธ์","effective":0.05,"eye":0.05,"skin":0.05},{"name":"อัญชิษฐา ทองน้อย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สหัทยา บุณยะเวศ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"พรทิพย์ เกื้อลาย","effective":0.03,"eye":0.03,"skin":0.03},{"name":"จิตติมา ละอองพันธุ์","effective":0.08,"eye":0.08,"skin":0.07},{"name":"สุภาภรณ์ แสงแก้ว","effective":0.0,"eye":0.0,"skin":0.0},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.0,"eye":0.03,"skin":0.01},{"name":"กีรติ หงษ์สกุล","effective":0.1,"eye":0.85,"skin":0.8},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.03,"eye":0.08,"skin":0.06},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.04,"eye":0.11,"skin":0.11},{"name":"สรชา รุกขพันธ์","effective":0.22,"eye":0.63,"skin":0.85},{"name":"ณัฐกมล มณีนวล","effective":0.03,"eye":0.18,"skin":0.17},{"name":"บรรจง แท่นประมูล","effective":0.06,"eye":0.15,"skin":0.14},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.06,"eye":0.15,"skin":0.14},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.01,"eye":0.28,"skin":0.28},{"name":"รุ่งทิพย์","effective":0.03,"eye":0.08,"skin":0.07},{"name":"วิฑูรย์ อุปมัย","effective":0.04,"eye":0.08,"skin":0.07},{"name":"สายสมร นวลนิล","effective":0.03,"eye":0.08,"skin":0.08},{"name":"ชญากานท์ เอียดสุย","effective":0.04,"eye":0.18,"skin":0.17},{"name":"วชิระ คงสามารถวัฒนา","effective":0.08,"eye":0.16,"skin":0.15},{"name":"วันวิสา ศิริพันธ์","effective":0.0,"eye":0.01,"skin":0.01},{"name":"วรนุช รัตนมณี","effective":0.03,"eye":0.12,"skin":0.12},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.02,"eye":0.16,"skin":0.16},{"name":"สุมาดี","effective":0.02,"eye":0.06,"skin":0.04},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.02,"eye":0.06,"skin":0.05},{"name":"ภูริช เจนจินดามัย","effective":0.09,"eye":0.2,"skin":0.25},{"name":"จารุเดช วิชัยธรรม","effective":0.02,"eye":0.08,"skin":0.08},{"name":"อิทธิชัย","effective":0.1,"eye":0.48,"skin":0.44},{"name":"สุจิตรา มากท่าแซะ","effective":0.05,"eye":0.13,"skin":0.12},{"name":"กนกวรรณ","effective":0.02,"eye":0.04,"skin":0.03},{"name":"เรวดี หนูคง","effective":0.01,"eye":0.02,"skin":0.01},{"name":"สุชาดา ดวงสุวรรณ","effective":0.0,"eye":0.03,"skin":0.03},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.02,"eye":0.12,"skin":0.11},{"name":"ภูริทัศน์ แก้วศรี","effective":0.0,"eye":0.07,"skin":0.06},{"name":"อนันตญา เส็นขาว","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"จินต์จุฑา","effective":0.0,"eye":0.0,"skin":0.0},{"name":"พณัฐ นิสิตโยธากุล","effective":0.04,"eye":0.08,"skin":0.05},{"name":"ภัชลดา ทองหอม","effective":0.0,"eye":0.14,"skin":0.13},{"name":"รุจิมาส คุ้มทอง","effective":1.74,"eye":1.49,"skin":1.65},{"name":"วาทินี อสัมภินวัฒน์","effective":0.05,"eye":0.04,"skin":0.04},{"name":"กิตติพงษ์ เรียบร้อย","effective":0.35,"eye":1.24,"skin":1.18}]},{"yearBE":2564,"quarter":3,"records":[{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สมชาย แซ่อ้วง","effective":0.0,"eye":0.0,"skin":0.0},{"name":"นันทวรรณ นพรัตน์","effective":0.05,"eye":0.05,"skin":0.05},{"name":"วนิดา จิตรมั่น","effective":0.31,"eye":0.31,"skin":0.3},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.02,"eye":0.02,"skin":0.01},{"name":"ธาริณี บัวสม","effective":0.06,"eye":0.06,"skin":0.06},{"name":"ฐิติมา มณีโชติ","effective":0.09,"eye":0.09,"skin":0.08},{"name":"พรนภา มุสิกพันธ์","effective":0.01,"eye":0.01,"skin":0.01},{"name":"อัญชิษฐา ทองน้อย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สหัทยา บุณยะเวศ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"พรทิพย์ เกื้อลาย","effective":0.08,"eye":0.08,"skin":0.08},{"name":"จิตติมา ละอองพันธุ์","effective":0.02,"eye":0.02,"skin":0.02},{"name":"สุภาภรณ์ แสงแก้ว","effective":0.0,"eye":0.0,"skin":0.0},{"name":"กิตติพงษ์ เรียบร้อย","effective":0.01,"eye":0.03,"skin":0.03},{"name":"กีรติ หงษ์สกุล","effective":0.17,"eye":1.74,"skin":1.65},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.02,"eye":0.07,"skin":0.07},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.03,"eye":0.13,"skin":0.13},{"name":"รุจิมาส คุ้มทอง","effective":0.02,"eye":0.12,"skin":0.13},{"name":"สรชา รุกขพันธ์","effective":0.46,"eye":1.44,"skin":1.4},{"name":"ณัฐกมล มณีนวล","effective":0.0,"eye":0.05,"skin":0.03},{"name":"บรรจง แท่นประมูล","effective":0.08,"eye":0.28,"skin":0.26},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.06,"eye":0.13,"skin":0.13},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.04,"eye":0.12,"skin":0.12},{"name":"รุ่งทิพย์","effective":0.05,"eye":0.14,"skin":0.14},{"name":"วิฑูรย์ อุปมัย","effective":0.07,"eye":0.16,"skin":0.15},{"name":"สายสมร นวลนิล","effective":0.02,"eye":0.1,"skin":0.09},{"name":"ชญากานท์ เอียดสุย","effective":0.06,"eye":0.26,"skin":0.22},{"name":"วชิระ คงสามารถวัฒนา","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วันวิสา ศิริพันธ์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วรนุช รัตนมณี","effective":0.08,"eye":0.35,"skin":0.31},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.03,"eye":0.21,"skin":0.21},{"name":"สุมาดี","effective":0.04,"eye":0.21,"skin":0.2},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.0,"eye":0.07,"skin":0.07},{"name":"จารุเดช วิชัยธรรม","effective":0.03,"eye":0.04,"skin":0.04},{"name":"อิทธิชัย","effective":0.02,"eye":0.08,"skin":0.08},{"name":"สุจิตรา มากท่าแซะ","effective":0.09,"eye":0.24,"skin":0.24},{"name":"กนกวรรณ","effective":0.07,"eye":0.23,"skin":0.19},{"name":"เรวดี หนูคง","effective":0.06,"eye":0.29,"skin":0.27},{"name":"สุชาดา ดวงสุวรรณ","effective":0.01,"eye":0.27,"skin":0.25},{"name":"ภัชลดา ทองหอม","effective":0.06,"eye":0.23,"skin":0.19},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.0,"eye":0.04,"skin":null},{"name":"ภูริทัศน์ แก้วศรี","effective":0.01,"eye":0.29,"skin":0.3},{"name":"อนันตญา เส็นขาว","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"จินต์จุฑา","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.0,"eye":0.06,"skin":0.06},{"name":"พณัฐ นิสิตโยธากุล","effective":0.19,"eye":1.93,"skin":2.43},{"name":"วาทินี อสัมภินวัฒน์","effective":0.06,"eye":0.25,"skin":0.25}]},{"yearBE":2564,"quarter":4,"records":[{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สมชาย แซ่อ้วง","effective":0.0,"eye":0.0,"skin":0.0},{"name":"นันทวรรณ นพรัตน์","effective":0.01,"eye":0.01,"skin":0.01},{"name":"วนิดา จิตรมั่น","effective":0.03,"eye":0.03,"skin":0.03},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.02,"eye":0.02,"skin":0.02},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ธาริณี บัวสม","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ฐิติมา มณีโชติ","effective":0.06,"eye":0.06,"skin":0.02},{"name":"พรนภา มุสิกพันธ์","effective":0.01,"eye":0.01,"skin":0.01},{"name":"อัญชิษฐา ทองน้อย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สหัทยา บุณยะเวศ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"พรทิพย์ เกื้อลาย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"จิตติมา ละอองพันธุ์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สุภาภรณ์ แสงแก้ว","effective":0.0,"eye":0.0,"skin":0.0},{"name":"กิตติพงษ์ เรียบร้อย","effective":0.05,"eye":0.28,"skin":0.24},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.0,"eye":0.0,"skin":0.0},{"name":"กีรติ หงษ์สกุล","effective":0.13,"eye":0.99,"skin":0.96},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.01,"eye":0.07,"skin":0.07},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.03,"eye":0.06,"skin":0.06},{"name":"รุจิมาส คุ้มทอง","effective":0.16,"eye":2.09,"skin":2.38},{"name":"สรชา รุกขพันธ์","effective":0.67,"eye":1.54,"skin":1.49},{"name":"ณัฐกมล มณีนวล","effective":0.03,"eye":0.0,"skin":0.0},{"name":"บรรจง แท่นประมูล","effective":0.03,"eye":0.15,"skin":0.15},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.05,"eye":0.16,"skin":0.15},{"name":"รุ่งทิพย์","effective":0.0,"eye":0.05,"skin":0.05},{"name":"วิฑูรย์ อุปมัย","effective":0.04,"eye":0.06,"skin":0.04},{"name":"สายสมร นวลนิล","effective":0.01,"eye":0.14,"skin":0.11},{"name":"ชญากานท์ เอียดสุย","effective":0.01,"eye":0.14,"skin":0.11},{"name":"วชิระ คงสามารถวัฒนา","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วันวิสา ศิริพันธ์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สุมาดี","effective":0.04,"eye":0.08,"skin":0.06},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.01,"eye":0.06,"skin":0.06},{"name":"ภูริช เจนจินดามัย","effective":0.0,"eye":0.03,"skin":0.03},{"name":"พณัฐ นิสิตโยธากุล","effective":0.24,"eye":0.9,"skin":0.87},{"name":"จารุเดช วิชัยธรรม","effective":0.02,"eye":0.08,"skin":0.07},{"name":"อิทธิชัย","effective":0.01,"eye":0.02,"skin":0.02},{"name":"สุจิตรา มากท่าแซะ","effective":0.04,"eye":0.13,"skin":0.1},{"name":"กนกวรรณ","effective":0.04,"eye":0.07,"skin":0.04},{"name":"เรวดี หนูคง","effective":0.04,"eye":0.16,"skin":0.13},{"name":"สุชาดา ดวงสุวรรณ","effective":0.01,"eye":0.25,"skin":0.23},{"name":"ภัชลดา ทองหอม","effective":0.04,"eye":0.12,"skin":0.07},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.05,"eye":0.07,"skin":0.05},{"name":"วาทินี อสัมภินวัฒน์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ภูริทัศน์ แก้วศรี","effective":0.0,"eye":0.1,"skin":0.09},{"name":"อนันตญา เส็นขาว","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":0.0,"eye":0.02,"skin":0.02},{"name":"จินต์จุฑา","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.11,"eye":0.25,"skin":0.25},{"name":"วรนุช รัตนมณี","effective":0.05,"eye":0.13,"skin":0.13},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.05,"eye":0.13,"skin":0.11}]},{"yearBE":2565,"quarter":1,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.107,"eye":0.337,"skin":0.333},{"name":"กีรติ หงษ์สกุล","effective":0.093,"eye":0.48,"skin":0.547},{"name":"สรชา รุกขพันธ์","effective":0.047,"eye":1.003,"skin":1.003},{"name":"รุจิมาส คุ้มทอง","effective":0.001,"eye":0.263,"skin":0.28},{"name":"ภูริช เจนจินดามัย","effective":0.09,"eye":0.16,"skin":0.153},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.06,"eye":0.29,"skin":0.333},{"name":"พณัฐ นิสิตโยธากุล","effective":0.387,"eye":0.813,"skin":0.813},{"name":"กันต์ ลัทธพรรณงาม","effective":0.14,"eye":1.057,"skin":1.057},{"name":"ศุภวุฒิ ขันตยานุวัฒน์","effective":0.001,"eye":0.001,"skin":0.001},{"name":"สายสมร นวลนิล","effective":0.037,"eye":0.047,"skin":0.047},{"name":"ชญากานท์ เอียดสุย","effective":0.047,"eye":0.107,"skin":0.1},{"name":"สุชาดา ดวงสุวรรณ","effective":0.001,"eye":0.047,"skin":0.043},{"name":"วาทินี อสัมภินวัฒน์","effective":0.047,"eye":0.143,"skin":0.14},{"name":"สุจิตรา มากท่าแซะ","effective":0.037,"eye":0.047,"skin":0.04},{"name":"เรวดี หนูคง","effective":0.001,"eye":0.001,"skin":0.001},{"name":"ภูริทัศน์ แก้วศรี","effective":0.07,"eye":0.123,"skin":0.117},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.047,"eye":0.077,"skin":0.077},{"name":"วิฑูรย์ อุปมัย","effective":0.037,"eye":0.107,"skin":0.103},{"name":"อนันตญา เส็นขาว","effective":0.04,"eye":0.087,"skin":0.083},{"name":"เจษฎา นนทสิทธิ์","effective":0.063,"eye":0.13,"skin":0.123},{"name":"นภัสวรรณ บุญนวล","effective":0.04,"eye":0.14,"skin":0.153},{"name":"ฐิติมา มณีโชติ","effective":0.05,"eye":0.11,"skin":0.107},{"name":"พรนภา มุสิกพันธ์","effective":0.04,"eye":0.083,"skin":0.08},{"name":"กิตติพิชญ์ บรรณางกูร","effective":null,"eye":0.037,"skin":null},{"name":"สุรสีห์ ศรีหสาร","effective":null,"eye":0.35,"skin":0.35},{"name":"ณัฐกมล มณีนวล","effective":null,"eye":0.053,"skin":0.053},{"name":"บรรจง แท่นประมูล","effective":null,"eye":0.043,"skin":0.043},{"name":"วันวิสา ศิริพันธ์","effective":null,"eye":0.153,"skin":0.167},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":null,"eye":0.1,"skin":0.097},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":null,"eye":0.07,"skin":0.06},{"name":"วรนุช รัตนมณี","effective":null,"eye":0.123,"skin":0.12},{"name":"ภัชลดา ทองหอม","effective":null,"eye":0.047,"skin":0.04},{"name":"วันเพ็ญ เบ็ญสัน","effective":null,"eye":0.18,"skin":0.207},{"name":"กนกวรรณ","effective":null,"eye":0.123,"skin":0.12},{"name":"วชิระ คงสามารถวัฒนา","effective":null,"eye":0.093,"skin":0.09},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":null,"eye":0.04,"skin":0.04},{"name":"สุมาดี","effective":null,"eye":0.103,"skin":0.1},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":null,"eye":0.073,"skin":0.067},{"name":"อัญชิษฐา ทองน้อย","effective":null,"eye":0.06,"skin":0.057}]},{"yearBE":2565,"quarter":2,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.19,"eye":0.33,"skin":0.335},{"name":"กีรติ หงษ์สกุล","effective":0.061,"eye":1.105,"skin":1.125},{"name":"รุจิมาส คุ้มทอง","effective":0.27,"eye":0.525,"skin":0.505},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.196,"eye":0.835,"skin":0.88},{"name":"พณัฐ นิสิตโยธากุล","effective":0.12,"eye":0.135,"skin":0.125},{"name":"วันวิสา ศิริพันธ์","effective":0.121,"eye":0.41,"skin":0.405},{"name":"สุชาดา ดวงสุวรรณ","effective":0.175,"eye":0.325,"skin":0.31},{"name":"เรวดี หนูคง","effective":0.055,"eye":0.18,"skin":0.185},{"name":"นภัสวรรณ บุญนวล","effective":0.001,"eye":0.3,"skin":0.315},{"name":"วนิดา จิตรมั่น","effective":0.001,"eye":0.001,"skin":0.001},{"name":"จิตติมา ละอองพันธุ์","effective":0.001,"eye":null,"skin":0.034},{"name":"นันทวรรณ นพรัตน์","effective":0.033,"eye":null,"skin":0.001},{"name":"พรทิพย์ เกื้อลาย","effective":0.001,"eye":null,"skin":0.038},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":null,"eye":0.001,"skin":null},{"name":"สรชา รุกขพันธ์","effective":null,"eye":0.54,"skin":0.51},{"name":"กิตติพิชญ์ บรรณางกูร","effective":null,"eye":0.001,"skin":0.001},{"name":"ภูริช เจนจินดามัย","effective":null,"eye":0.235,"skin":0.575},{"name":"กันต์ ลัทธพรรณงาม","effective":null,"eye":1.47,"skin":1.565},{"name":"สุรสีห์ ศรีหสาร","effective":null,"eye":0.785,"skin":0.78},{"name":"ศุภวุฒิ ขันตยานุวัฒน์","effective":null,"eye":0.9,"skin":0.99},{"name":"ณัฐกมล มณีนวล","effective":null,"eye":0.18,"skin":0.17},{"name":"บรรจง แท่นประมูล","effective":null,"eye":0.29,"skin":0.27},{"name":"สายสมร นวลนิล","effective":null,"eye":0.086,"skin":0.081},{"name":"ชญากานท์ เอียดสุย","effective":null,"eye":0.255,"skin":0.245},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":null,"eye":0.165,"skin":0.111},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":null,"eye":0.121,"skin":0.111},{"name":"วรนุช รัตนมณี","effective":null,"eye":0.066,"skin":0.066},{"name":"ภัชลดา ทองหอม","effective":null,"eye":0.001,"skin":null},{"name":"วาทินี อสัมภินวัฒน์","effective":null,"eye":0.211,"skin":0.201},{"name":"วันเพ็ญ เบ็ญสัน","effective":null,"eye":0.065,"skin":0.065},{"name":"สุจิตรา มากท่าแซะ","effective":null,"eye":0.31,"skin":0.31},{"name":"กนกวรรณ","effective":null,"eye":0.26,"skin":0.136},{"name":"ภูริทัศน์ แก้วศรี","effective":null,"eye":0.131,"skin":0.121},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":null,"eye":0.245,"skin":0.25},{"name":"วิฑูรย์ อุปมัย","effective":null,"eye":0.18,"skin":0.18},{"name":"วชิระ คงสามารถวัฒนา","effective":null,"eye":0.205,"skin":0.205},{"name":"อนันตญา เส็นขาว","effective":null,"eye":0.265,"skin":0.25},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":null,"eye":0.06,"skin":0.055},{"name":"จินต์จุฑา","effective":null,"eye":0.001,"skin":0.001},{"name":"สุมาดี","effective":null,"eye":0.21,"skin":0.2},{"name":"เจษฎา นนทสิทธิ์","effective":null,"eye":0.235,"skin":0.235},{"name":"สิริพรรณ ยะติวัฒน์","effective":null,"eye":0.001,"skin":0.001},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":null,"eye":0.19,"skin":0.19},{"name":"ฐิติมา มณีโชติ","effective":null,"eye":0.25,"skin":0.24},{"name":"อัญชิษฐา ทองน้อย","effective":null,"eye":0.18,"skin":0.175},{"name":"พรนภา มุสิกพันธ์","effective":null,"eye":0.165,"skin":0.165},{"name":"สุภาภรณ์ แสงแก้ว","effective":null,"eye":null,"skin":0.001},{"name":"สมชาย แซ่อ้วง","effective":null,"eye":null,"skin":0.001},{"name":"สหัทยา บุณยะเวศ","effective":null,"eye":null,"skin":0.001}]},{"yearBE":2565,"quarter":3,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.16,"eye":0.42,"skin":0.405},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.111,"eye":0.246,"skin":0.236},{"name":"กีรติ หงษ์สกุล","effective":0.195,"eye":0.915,"skin":0.92},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.091,"eye":0.024,"skin":0.236},{"name":"สรชา รุกขพันธ์","effective":0.166,"eye":0.87,"skin":0.82},{"name":"รุจิมาส คุ้มทอง","effective":0.101,"eye":0.515,"skin":0.49},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.081,"eye":0.5,"skin":0.53},{"name":"ภูริช เจนจินดามัย","effective":0.176,"eye":0.39,"skin":0.35},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.096,"eye":0.415,"skin":0.38},{"name":"กันต์ ลัทธพรรณงาม","effective":0.001,"eye":0.825,"skin":0.845},{"name":"สุรสีห์ ศรีหสาร","effective":0.146,"eye":1.35,"skin":1.455},{"name":"ศุภวุฒิ ขันตยานุวัฒน์","effective":0.35,"eye":0.75,"skin":0.75},{"name":"ณัฐกมล มณีนวล","effective":0.081,"eye":1.36,"skin":1.34},{"name":"บรรจง แท่นประมูล","effective":0.066,"eye":0.265,"skin":0.25},{"name":"สายสมร นวลนิล","effective":0.101,"eye":0.41,"skin":0.37},{"name":"ชญากานท์ เอียดสุย","effective":0.091,"eye":0.266,"skin":0.281},{"name":"วันวิสา ศิริพันธ์","effective":0.265,"eye":1.05,"skin":1.15},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.061,"eye":0.96,"skin":0.95},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.196,"eye":0.565,"skin":0.635},{"name":"วรนุช รัตนมณี","effective":0.296,"eye":1.69,"skin":1.665},{"name":"สุชาดา ดวงสุวรรณ","effective":0.001,"eye":0.305,"skin":0.92},{"name":"ภัชลดา ทองหอม","effective":0.001,"eye":0.061,"skin":0.001},{"name":"วาทินี อสัมภินวัฒน์","effective":0.061,"eye":0.321,"skin":0.331},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.086,"eye":0.531,"skin":0.571},{"name":"สุจิตรา มากท่าแซะ","effective":0.166,"eye":2.375,"skin":2.345},{"name":"กนกวรรณ","effective":0.001,"eye":null,"skin":null},{"name":"ภูริทัศน์ แก้วศรี","effective":0.081,"eye":0.745,"skin":0.82},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.086,"eye":0.196,"skin":0.196},{"name":"วิฑูรย์ อุปมัย","effective":0.001,"eye":0.23,"skin":0.225},{"name":"วชิระ คงสามารถวัฒนา","effective":0.126,"eye":0.296,"skin":0.296},{"name":"อนันตญา เส็นขาว","effective":0.001,"eye":0.23,"skin":0.22},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":0.176,"eye":0.391,"skin":0.386},{"name":"จินต์จุฑา","effective":0.061,"eye":0.39,"skin":0.335},{"name":"สุมาดี","effective":0.116,"eye":0.31,"skin":0.295},{"name":"เจษฎา นนทสิทธิ์","effective":0.251,"eye":1.581,"skin":1.586},{"name":"นภัสวรรณ บุญนวล","effective":0.175,"eye":0.435,"skin":0.45},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.106,"eye":0.196,"skin":0.181},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.056,"eye":0.775,"skin":0.77},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.136,"eye":0.615,"skin":0.605},{"name":"ธาริณี บัวสม","effective":0.146,"eye":2.306,"skin":2.306},{"name":"ฐิติมา มณีโชติ","effective":0.001,"eye":0.39,"skin":0.39},{"name":"อัญชิษฐา ทองน้อย","effective":0.071,"eye":0.286,"skin":0.271},{"name":"พรนภา มุสิกพันธ์","effective":0.001,"eye":null,"skin":null},{"name":"จิตติมา ละอองพันธุ์","effective":0.033,"eye":null,"skin":null},{"name":"นันทวรรณ นพรัตน์","effective":0.001,"eye":null,"skin":null},{"name":"พรทิพย์ เกื้อลาย","effective":0.043,"eye":null,"skin":null},{"name":"สุภาภรณ์ แสงแก้ว","effective":0.001,"eye":null,"skin":null},{"name":"สมชาย แซ่อ้วง","effective":0.001,"eye":null,"skin":null},{"name":"สหัทยา บุณยะเวศ","effective":0.001,"eye":null,"skin":null}]},{"yearBE":2566,"quarter":1,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.317,"eye":0.685,"skin":0.715},{"name":"กีรติ หงษ์สกุล","effective":0.155,"eye":1.065,"skin":1.065},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.001,"eye":0.129,"skin":0.128},{"name":"สรชา รุกขพันธ์","effective":0.497,"eye":0.09,"skin":0.09},{"name":"รุจิมาส คุ้มทอง","effective":0.344,"eye":0.065,"skin":0.065},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.061,"eye":0.23,"skin":0.225},{"name":"ภูริช เจนจินดามัย","effective":0.093,"eye":0.12,"skin":0.12},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.077,"eye":0.165,"skin":0.15},{"name":"กันต์ ลัทธพรรณงาม","effective":0.089,"eye":0.49,"skin":0.54},{"name":"สุรสีห์ ศรีหสาร","effective":0.064,"eye":0.265,"skin":0.245},{"name":"ศุภวุฒิ ขันตยานุวัฒน์","effective":0.081,"eye":0.13,"skin":0.12},{"name":"ณัฐกมล มณีนวล","effective":0.001,"eye":0.08,"skin":0.075},{"name":"บรรจง แท่นประมูล","effective":0.053,"eye":0.12,"skin":0.115},{"name":"สายสมร นวลนิล","effective":0.06,"eye":0.11,"skin":0.105},{"name":"ชญากานท์ เอียดสุย","effective":0.056,"eye":0.12,"skin":0.105},{"name":"วันวิสา ศิริพันธ์","effective":0.08,"eye":0.11,"skin":0.11},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.055,"eye":0.095,"skin":0.095},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.001,"eye":0.105,"skin":0.105},{"name":"วรนุช รัตนมณี","effective":0.136,"eye":0.13,"skin":0.115},{"name":"สุชาดา ดวงสุวรรณ","effective":null,"eye":0.095,"skin":0.08},{"name":"ภัชลดา ทองหอม","effective":0.066,"eye":0.125,"skin":0.125},{"name":"วาทินี อสัมภินวัฒน์","effective":0.058,"eye":0.11,"skin":0.11},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.073,"eye":0.11,"skin":0.11},{"name":"สุจิตรา มากท่าแซะ","effective":0.064,"eye":0.235,"skin":0.22},{"name":"ภูริทัศน์ แก้วศรี","effective":0.115,"eye":0.095,"skin":0.095},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.068,"eye":0.11,"skin":0.11},{"name":"วิฑูรย์ อุปมัย","effective":0.063,"eye":0.135,"skin":0.145},{"name":"อนันตญา เส็นขาว","effective":0.001,"eye":0.08,"skin":0.08},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":null,"eye":0.155,"skin":0.155},{"name":"เจษฎา นนทสิทธิ์","effective":null,"eye":0.135,"skin":0.135},{"name":"นภัสวรรณ บุญนวล","effective":0.121,"eye":0.001,"skin":0.001},{"name":"ลัดดาวรรณ หลิ้มชู","effective":null,"eye":0.085,"skin":0.085},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.001,"eye":0.105,"skin":0.115},{"name":"ธาริณี บัวสม","effective":null,"eye":0.075,"skin":0.075},{"name":"ฐิติมา มณีโชติ","effective":0.055,"eye":0.11,"skin":0.11},{"name":"อัญชิษฐา ทองน้อย","effective":null,"eye":0.07,"skin":0.07},{"name":"จิตติมา ละอองพันธุ์","effective":0.039,"eye":0.039,"skin":0.001},{"name":"นันทวรรณ นพรัตน์","effective":0.066,"eye":0.066,"skin":0.059},{"name":"พรทิพย์ เกื้อลาย","effective":0.049,"eye":0.039,"skin":0.001},{"name":"สุภาภรณ์ แสงแก้ว","effective":0.079,"eye":0.079,"skin":0.079},{"name":"สมชาย แซ่อ้วง","effective":0.046,"eye":0.046,"skin":0.046},{"name":"สหัทยา บุณยะเวศ","effective":0.001,"eye":0.001,"skin":0.001}]},{"yearBE":2566,"quarter":2,"records":[{"name":"ปราโมทย์ ทานอุทิศ","effective":0.045,"eye":0.086,"skin":0.086},{"name":"กีรติ หงษ์สกุล","effective":0.081,"eye":0.239,"skin":0.249},{"name":"สรชา รุกขพันธ์","effective":0.063,"eye":0.373,"skin":0.373},{"name":"รุจิมาส คุ้มทอง","effective":0.249,"eye":0.579,"skin":0.569},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.071,"eye":0.139,"skin":0.139},{"name":"ภูริช เจนจินดามัย","effective":0.079,"eye":0.229,"skin":0.246},{"name":"กันต์ ลัทธพรรณงาม","effective":0.071,"eye":0.533,"skin":0.533},{"name":"สุรสีห์ ศรีหสาร","effective":0.063,"eye":0.426,"skin":0.419},{"name":"ศุภวุฒิ ขันตยานุวัฒน์","effective":0.066,"eye":0.296,"skin":0.286},{"name":"ณัฐกมล มณีนวล","effective":0.048,"eye":0.149,"skin":0.153},{"name":"บรรจง แท่นประมูล","effective":0.048,"eye":0.119,"skin":0.116},{"name":"สายสมร นวลนิล","effective":0.049,"eye":0.103,"skin":0.099},{"name":"ชญากานท์ เอียดสุย","effective":0.046,"eye":0.109,"skin":0.106},{"name":"วันวิสา ศิริพันธ์","effective":0.054,"eye":0.126,"skin":0.119},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.046,"eye":0.119,"skin":0.113},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.046,"eye":0.139,"skin":0.139},{"name":"วรนุช รัตนมณี","effective":0.067,"eye":0.173,"skin":0.169},{"name":"สุชาดา ดวงสุวรรณ","effective":0.001,"eye":0.083,"skin":0.079},{"name":"ภัชลดา ทองหอม","effective":0.043,"eye":0.083,"skin":0.073},{"name":"วาทินี อสัมภินวัฒน์","effective":0.052,"eye":0.233,"skin":0.229},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.054,"eye":0.109,"skin":0.109},{"name":"สุจิตรา มากท่าแซะ","effective":0.039,"eye":0.156,"skin":0.146},{"name":"ภูริทัศน์ แก้วศรี","effective":0.038,"eye":0.199,"skin":0.213},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.047,"eye":0.109,"skin":0.109},{"name":"วิฑูรย์ อุปมัย","effective":0.057,"eye":0.146,"skin":0.143},{"name":"อนันตญา เส็นขาว","effective":0.058,"eye":0.126,"skin":0.123},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":0.001,"eye":0.066,"skin":0.066},{"name":"เจษฎา นนทสิทธิ์","effective":0.058,"eye":0.119,"skin":0.119},{"name":"นภัสวรรณ บุญนวล","effective":0.119,"eye":0.293,"skin":0.336},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.001,"eye":0.063,"skin":0.053},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.044,"eye":0.096,"skin":0.093},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.049,"eye":0.109,"skin":0.109},{"name":"ธาริณี บัวสม","effective":0.001,"eye":0.066,"skin":0.066},{"name":"ฐิติมา มณีโชติ","effective":0.042,"eye":0.113,"skin":0.109},{"name":"อัญชิษฐา ทองน้อย","effective":0.001,"eye":0.076,"skin":0.069},{"name":"จิตติมา ละอองพันธุ์","effective":0.049,"eye":0.049,"skin":0.049},{"name":"นันทวรรณ นพรัตน์","effective":0.079,"eye":0.079,"skin":0.079},{"name":"พรทิพย์ เกื้อลาย","effective":0.069,"eye":0.069,"skin":0.069},{"name":"สุภาภรณ์ แสงแก้ว","effective":0.056,"eye":0.056,"skin":0.056},{"name":"สมชาย แซ่อ้วง","effective":0.039,"eye":0.039,"skin":0.039},{"name":"สหัทยา บุณยะเวศ","effective":0.073,"eye":0.073,"skin":0.073}]},{"yearBE":2567,"quarter":1,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.05,"eye":0.13,"skin":0.13},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.05,"eye":0.13,"skin":0.13},{"name":"กีรติ หงษ์สกุล","effective":0.1,"eye":0.66,"skin":0.62},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.08,"eye":0.17,"skin":0.16},{"name":"สรชา รุกขพันธ์","effective":0.13,"eye":0.58,"skin":0.67},{"name":"รุจิมาส คุ้มทอง","effective":0.09,"eye":0.92,"skin":0.091},{"name":"จารุเดช วิชัยธรรม","effective":0.08,"eye":0.56,"skin":0.52},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.36,"eye":0.73,"skin":0.71},{"name":"ภูริช เจนจินดามัย","effective":0.32,"eye":0.72,"skin":0.72},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.06,"eye":0.16,"skin":0.17},{"name":"ณัฐกมล มณีนวล","effective":0.1,"eye":0.19,"skin":0.19},{"name":"บรรจง แท่นประมูล","effective":0.09,"eye":0.2,"skin":0.2},{"name":"สายสมร นวลนิล","effective":0.09,"eye":0.18,"skin":0.18},{"name":"ชญากานท์ เอียดสุย","effective":0.05,"eye":0.19,"skin":0.19},{"name":"วันวิสา ศิริพันธ์","effective":0.09,"eye":0.54,"skin":0.53},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.07,"eye":0.2,"skin":0.21},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.09,"eye":0.3,"skin":0.34},{"name":"วรนุช รัตนมณี","effective":0.17,"eye":0.34,"skin":0.37},{"name":"สุชาดา ดวงสุวรรณ","effective":null,"eye":0.01,"skin":0.01},{"name":"ภัชลดา ทองหอม","effective":0.11,"eye":0.23,"skin":0.24},{"name":"วาทินี อสัมภินวัฒน์","effective":0.1,"eye":0.33,"skin":0.34},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.08,"eye":0.32,"skin":0.34},{"name":"สุจิตรา มากท่าแซะ","effective":0.1,"eye":0.25,"skin":0.27},{"name":"ภูริทัศน์ แก้วศรี","effective":0.04,"eye":0.39,"skin":0.42},{"name":"โสรญา ยางทอง","effective":0.16,"eye":0.31,"skin":0.29},{"name":"ประเสริฐ วัฒนพงศ์พิทักษ์","effective":0.1,"eye":0.27,"skin":0.26},{"name":"วิฑูรย์ อุปมัย","effective":0.1,"eye":0.19,"skin":0.19},{"name":"อนันตญา เส็นขาว","effective":0.11,"eye":0.27,"skin":0.26},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":0.12,"eye":0.28,"skin":0.27},{"name":"เจษฎา นนทสิทธิ์","effective":0.06,"eye":0.18,"skin":0.18},{"name":"นภัสวรรณ บุญนวล","effective":0.12,"eye":0.24,"skin":0.23},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.02,"eye":0.1,"skin":0.1},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.06,"eye":0.15,"skin":0.12},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.08,"eye":0.26,"skin":0.26},{"name":"ธาริณี บัวสม","effective":0.08,"eye":0.21,"skin":0.21},{"name":"อัญชิษฐา ทองน้อย","effective":0.08,"eye":0.27,"skin":0.26},{"name":"จิตติมา ละอองพันธุ์","effective":0.06,"eye":0.06,"skin":0.06},{"name":"นันทวรรณ นพรัตน์","effective":0.14,"eye":0.14,"skin":0.14},{"name":"พรทิพย์ เกื้อลาย","effective":0.09,"eye":0.09,"skin":0.09},{"name":"สุภาภรณ์ แสงแก้ว","effective":0.07,"eye":0.07,"skin":0.07},{"name":"สมชาย แซ่อ้วง","effective":0.01,"eye":0.01,"skin":0.01},{"name":"สหัทยา บุณยะเวศ","effective":0.03,"eye":0.03,"skin":0.03}]},{"yearBE":2568,"quarter":1,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"กีรติ หงษ์สกุล","effective":0.0,"eye":0.0,"skin":0.0},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สรชา รุกขพันธ์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"รุจิมาส คุ้มทอง","effective":0.0,"eye":0.0,"skin":0.0},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ภูริช เจนจินดามัย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"จารุเดช วิชัยธรรม","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ณัฐกมล มณีนวล","effective":0.0,"eye":0.0,"skin":0.0},{"name":"บรรจง แท่นประมูล","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สายสมร นวลนิล","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ชญากานท์ เอียดสุย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วันวิสา ศิริพันธ์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วรนุช รัตนมณี","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สุชาดา ดวงสุวรรณ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ภัชลดา ทองหอม","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วาทินี อสัมภินวัฒน์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สุจิตรา มากท่าแซะ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ภูริทัศน์ แก้วศรี","effective":0.0,"eye":0.0,"skin":0.0},{"name":"โสรญา ยางทอง","effective":0.0,"eye":0.0,"skin":0.0},{"name":"วิฑูรย์ อุปมัย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"อนันตญา เส็นขาว","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"นภัสวรรณ บุญนวล","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ณัฐวุฒิ พรหมสาลี","effective":0.0,"eye":0.0,"skin":0.0},{"name":"โปรยพร พรหมช่วย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.0,"eye":0.0,"skin":0.0},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ธาริณี บัวสม","effective":0.0,"eye":0.0,"skin":0.0},{"name":"อัญชิษฐา ทองน้อย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สมชาย แซ่อ้วง","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ตะวัน พรหมจรรย์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สหัทยา บุณยะเวศ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"นันทวรรณ นพรัตน์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สุภาภรณ์ แสงแก้ว","effective":0.0,"eye":0.0,"skin":0.0},{"name":"พรทิพย์ เกื้อลาย","effective":0.0,"eye":0.0,"skin":0.0},{"name":"จิตติมา ละอองพันธุ์","effective":0.0,"eye":0.0,"skin":0.0}]},{"yearBE":2568,"quarter":2,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.05,"eye":0.15,"skin":0.15},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.06,"eye":0.13,"skin":0.12},{"name":"กีรติ หงษ์สกุล","effective":0.23,"eye":0.96,"skin":0.91},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.01,"eye":0.08,"skin":0.09},{"name":"สรชา รุกขพันธ์","effective":0.14,"eye":0.7,"skin":0.66},{"name":"รุจิมาส คุ้มทอง","effective":0.09,"eye":0.71,"skin":0.74},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.15,"eye":0.57,"skin":0.53},{"name":"ภูริช เจนจินดามัย","effective":0.05,"eye":0.12,"skin":0.12},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.08,"eye":0.54,"skin":0.5},{"name":"จารุเดช วิชัยธรรม","effective":0.05,"eye":0.41,"skin":0.44},{"name":"ณัฐกมล มณีนวล","effective":0.1,"eye":0.23,"skin":0.22},{"name":"บรรจง แท่นประมูล","effective":0.09,"eye":0.2,"skin":0.19},{"name":"สายสมร นวลนิล","effective":0.06,"eye":0.12,"skin":0.11},{"name":"ชญากานท์ เอียดสุย","effective":0.08,"eye":0.18,"skin":0.18},{"name":"วันวิสา ศิริพันธ์","effective":0.09,"eye":0.26,"skin":0.23},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.07,"eye":0.22,"skin":0.21},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.05,"eye":0.14,"skin":0.13},{"name":"วรนุช รัตนมณี","effective":0.13,"eye":0.31,"skin":0.32},{"name":"สุชาดา ดวงสุวรรณ","effective":0.02,"eye":0.14,"skin":0.14},{"name":"ภัชลดา ทองหอม","effective":0.09,"eye":0.29,"skin":0.28},{"name":"วาทินี อสัมภินวัฒน์","effective":0.03,"eye":0.06,"skin":0.05},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.06,"eye":0.26,"skin":0.25},{"name":"สุจิตรา มากท่าแซะ","effective":0.1,"eye":0.2,"skin":0.17},{"name":"ภูริทัศน์ แก้วศรี","effective":0.03,"eye":0.18,"skin":0.16},{"name":"โสรญา ยางทอง","effective":0.06,"eye":0.19,"skin":0.17},{"name":"วิฑูรย์ อุปมัย","effective":0.08,"eye":0.2,"skin":0.2},{"name":"อนันตญา เส็นขาว","effective":0.09,"eye":0.18,"skin":0.17},{"name":"นภัสวรรณ บุญนวล","effective":0.11,"eye":0.22,"skin":0.23},{"name":"ณัฐวุฒิ พรหมสาลี","effective":0.05,"eye":0.09,"skin":0.08},{"name":"โปรยพร พรหมช่วย","effective":0.04,"eye":0.23,"skin":0.22},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.04,"eye":0.09,"skin":0.09},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.06,"eye":0.26,"skin":0.25},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.05,"eye":0.12,"skin":0.12},{"name":"ธาริณี บัวสม","effective":0.11,"eye":0.22,"skin":0.21},{"name":"อัญชิษฐา ทองน้อย","effective":0.08,"eye":0.19,"skin":0.19},{"name":"สมชาย แซ่อ้วง","effective":0.01,"eye":0.01,"skin":0.01},{"name":"ตะวัน พรหมจรรย์","effective":0.07,"eye":0.07,"skin":0.07},{"name":"สหัทยา บุณยะเวศ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"นันทวรรณ นพรัตน์","effective":0.13,"eye":0.13,"skin":0.13},{"name":"สุภาภรณ์ แสงแก้ว","effective":0.06,"eye":0.06,"skin":0.06},{"name":"พรทิพย์ เกื้อลาย","effective":0.11,"eye":0.11,"skin":0.11},{"name":"จิตติมา ละอองพันธุ์","effective":0.03,"eye":0.03,"skin":0.02}]},{"yearBE":2568,"quarter":3,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.1,"eye":0.21,"skin":0.19},{"name":"กีรติ หงษ์สกุล","effective":0.18,"eye":2.07,"skin":2.03},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สรชา รุกขพันธ์","effective":0.1,"eye":0.86,"skin":0.84},{"name":"รุจิมาส คุ้มทอง","effective":0.13,"eye":0.4,"skin":0.38},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.38,"eye":0.76,"skin":0.74},{"name":"ภูริช เจนจินดามัย","effective":0.12,"eye":0.27,"skin":0.27},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.13,"eye":0.51,"skin":0.47},{"name":"จารุเดช วิชัยธรรม","effective":0.05,"eye":0.33,"skin":0.31},{"name":"คณิศร สังฆะโร","effective":0.12,"eye":1.07,"skin":1.05},{"name":"ณัฐกมล มณีนวล","effective":0.09,"eye":0.19,"skin":0.16},{"name":"บรรจง แท่นประมูล","effective":0.07,"eye":0.21,"skin":0.21},{"name":"สายสมร นวลนิล","effective":0.06,"eye":0.15,"skin":0.14},{"name":"ชญากานท์ เอียดสุย","effective":0.04,"eye":0.11,"skin":0.11},{"name":"วันวิสา ศิริพันธ์","effective":0.05,"eye":0.13,"skin":0.11},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.05,"eye":0.16,"skin":0.16},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.08,"eye":0.17,"skin":0.16},{"name":"วรนุช รัตนมณี","effective":0.11,"eye":0.25,"skin":0.23},{"name":"สุชาดา ดวงสุวรรณ","effective":0.01,"eye":0.17,"skin":0.17},{"name":"ภัชลดา ทองหอม","effective":0.09,"eye":0.23,"skin":0.22},{"name":"วาทินี อสัมภินวัฒน์","effective":0.03,"eye":0.08,"skin":0.07},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.08,"eye":0.24,"skin":0.22},{"name":"สุจิตรา มากท่าแซะ","effective":0.12,"eye":0.25,"skin":0.26},{"name":"ภูริทัศน์ แก้วศรี","effective":0.04,"eye":0.22,"skin":0.21},{"name":"โสรญา ยางทอง","effective":0.06,"eye":0.12,"skin":0.12},{"name":"วิฑูรย์ อุปมัย","effective":0.07,"eye":0.18,"skin":0.18},{"name":"อนันตญา เส็นขาว","effective":0.09,"eye":0.23,"skin":0.22},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":0.07,"eye":0.17,"skin":0.15},{"name":"นภัสวรรณ บุญนวล","effective":0.1,"eye":0.18,"skin":0.17},{"name":"ณัฐวุฒิ พรหมสาลี","effective":0.03,"eye":0.1,"skin":0.1},{"name":"โปรยพร พรหมช่วย","effective":0.05,"eye":0.11,"skin":0.09},{"name":"พิมพ์ลภัส กัลกะ","effective":0.02,"eye":0.07,"skin":0.07},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.03,"eye":0.09,"skin":0.08},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.09,"eye":0.2,"skin":0.2},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.02,"eye":0.19,"skin":0.18},{"name":"ธาริณี บัวสม","effective":0.09,"eye":0.22,"skin":0.21},{"name":"อัญชิษฐา ทองน้อย","effective":0.08,"eye":0.24,"skin":0.24},{"name":"กมลวรรณ ช่วยภักดี","effective":0.01,"eye":0.03,"skin":0.03},{"name":"สมชาย แซ่อ้วง","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ตะวัน พรหมจรรย์","effective":0.06,"eye":0.06,"skin":0.05},{"name":"สหัทยา บุณยะเวศ","effective":0.02,"eye":0.02,"skin":0.02},{"name":"นันทวรรณ นพรัตน์","effective":0.08,"eye":0.08,"skin":0.07},{"name":"สุภาภรณ์ แสงแก้ว","effective":0.03,"eye":0.03,"skin":0.01},{"name":"พรทิพย์ เกื้อลาย","effective":0.05,"eye":0.05,"skin":0.05},{"name":"จิตติมา ละอองพันธุ์","effective":0.04,"eye":0.04,"skin":0.04},{"name":"อนุชิด หิรัญสาย","effective":0.03,"eye":0.07,"skin":0.07}]},{"yearBE":2568,"quarter":4,"records":[{"name":"กิตติพงษ์ เรียบร้อย","effective":0.04,"eye":0.09,"skin":0.09},{"name":"ปราโมทย์ ทานอุทิศ","effective":0.04,"eye":0.12,"skin":0.12},{"name":"กีรติ หงษ์สกุล","effective":0.21,"eye":0.76,"skin":0.71},{"name":"จิตต์ปรีดี สังข์ศิริ","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สรชา รุกขพันธ์","effective":0.19,"eye":1.77,"skin":1.74},{"name":"รุจิมาส คุ้มทอง","effective":0.05,"eye":0.24,"skin":0.22},{"name":"กิตติพิชญ์ บรรณางกูร","effective":0.17,"eye":0.33,"skin":0.29},{"name":"ภูริช เจนจินดามัย","effective":0.1,"eye":0.3,"skin":0.27},{"name":"สุรสิทธิ์ อรรคไกรสีห์","effective":0.08,"eye":0.47,"skin":0.46},{"name":"จารุเดช วิชัยธรรม","effective":0.05,"eye":0.35,"skin":0.32},{"name":"คณิศร สังฆะโร","effective":0.08,"eye":1.06,"skin":1.08},{"name":"ณัฐกมล มณีนวล","effective":0.09,"eye":0.21,"skin":0.2},{"name":"บรรจง แท่นประมูล","effective":0.07,"eye":0.21,"skin":0.2},{"name":"สายสมร นวลนิล","effective":0.05,"eye":0.12,"skin":0.11},{"name":"ชญากานท์ เอียดสุย","effective":0.05,"eye":0.17,"skin":0.14},{"name":"วันวิสา ศิริพันธ์","effective":0.07,"eye":0.25,"skin":0.22},{"name":"นลินี โชติพิพัฒน์วรกุล","effective":0.07,"eye":0.2,"skin":0.18},{"name":"ณัฐฎ์สิริ วุฒิโชคมงคลกุล","effective":0.04,"eye":0.11,"skin":0.11},{"name":"วรนุช รัตนมณี","effective":0.09,"eye":0.23,"skin":0.24},{"name":"สุชาดา ดวงสุวรรณ","effective":0.07,"eye":0.17,"skin":0.16},{"name":"ภัชลดา ทองหอม","effective":0.07,"eye":0.18,"skin":0.16},{"name":"วาทินี อสัมภินวัฒน์","effective":0.1,"eye":0.22,"skin":0.21},{"name":"วันเพ็ญ เบ็ญสัน","effective":0.0,"eye":0.04,"skin":0.04},{"name":"สุจิตรา มากท่าแซะ","effective":0.04,"eye":0.24,"skin":0.23},{"name":"ภูริทัศน์ แก้วศรี","effective":0.03,"eye":0.13,"skin":0.11},{"name":"โสรญา ยางทอง","effective":0.07,"eye":0.15,"skin":0.15},{"name":"วิฑูรย์ อุปมัย","effective":0.09,"eye":0.18,"skin":0.18},{"name":"อนันตญา เส็นขาว","effective":0.06,"eye":0.19,"skin":0.18},{"name":"ชนาภา ฟุ้งชูเกียรติ","effective":0.09,"eye":0.18,"skin":0.16},{"name":"นภัสวรรณ บุญนวล","effective":0.01,"eye":0.23,"skin":0.22},{"name":"ณัฐวุฒิ พรหมสาลี","effective":0.03,"eye":0.1,"skin":0.1},{"name":"โปรยพร พรหมช่วย","effective":0.08,"eye":0.15,"skin":0.15},{"name":"พิมพ์ลภัส กัลกะ","effective":0.04,"eye":0.22,"skin":0.21},{"name":"ลัดดาวรรณ หลิ้มชู","effective":0.0,"eye":0.1,"skin":0.1},{"name":"กอมารีย๊ะฮ์ พรหมปลัด","effective":0.04,"eye":0.23,"skin":0.23},{"name":"สิริพรรณ ยะติวัฒน์","effective":0.0,"eye":0.09,"skin":0.08},{"name":"ธาริณี บัวสม","effective":0.09,"eye":0.18,"skin":0.18},{"name":"อัญชิษฐา ทองน้อย","effective":0.1,"eye":0.29,"skin":0.28},{"name":"สมชาย แซ่อ้วง","effective":0.0,"eye":0.0,"skin":0.0},{"name":"ตะวัน พรหมจรรย์","effective":0.0,"eye":0.0,"skin":0.0},{"name":"สหัทยา บุณยะเวศ","effective":0.02,"eye":0.02,"skin":0.02},{"name":"นันทวรรณ นพรัตน์","effective":0.05,"eye":0.05,"skin":0.03},{"name":"สุภาภรณ์ แสงแก้ว","effective":0.08,"eye":0.08,"skin":0.07},{"name":"พรทิพย์ เกื้อลาย","effective":0.06,"eye":0.06,"skin":0.06},{"name":"จิตติมา ละอองพันธุ์","effective":0.0,"eye":0.0,"skin":0.0}]}]</script>
@@ -821,10 +923,81 @@ function buildSeedReports(){
 }
 
 /* =================================================================
+   ACCESS CODES
+   - ADMIN_CODE: ผู้ดูแลระบบ ดูหน้า "ผู้ที่ควรเฝ้าระวัง" + ดูรายบุคคลได้ทุกคน + ตั้ง/รีเซ็ตรหัสของแต่ละคน
+   - รหัสเริ่มต้นของแต่ละคน = หมายเลขลำดับหน้าชื่อในใบเซ็นชื่อ (ไฟล์ Excel ชีต "ปริมาณรังสีปี2568")
+   - รหัสที่ตั้งเองเก็บเป็นค่า hash (r.pin = {s:salt, h:hash}) ในรายชื่อ roster ไม่เก็บตัวรหัสจริง
+   หมายเหตุ: เป็นการล็อกหน้าจอฝั่งเบราว์เซอร์ ไม่ใช่ระบบรักษาความปลอดภัยระดับฐานข้อมูล
+================================================================= */
+const ADMIN_CODE = "174";
+const DEFAULT_SEQ = {
+  "กิตติพงษ์ เรียบร้อย":1,"ปราโมทย์ ทานอุทิศ":2,"กีรติ หงษ์สกุล":3,"จิตต์ปรีดี สังข์ศิริ":4,
+  "สรชา รุกขพันธ์":5,"รุจิมาส คุ้มทอง":6,"กิตติพิชญ์ บรรณางกูร":7,"ภูริช เจนจินดามัย":8,
+  "สุรสิทธิ์ อรรคไกรสีห์":9,"จารุเดช วิชัยธรรม":10,"ณัฐกมล มณีนวล":15,"บรรจง แท่นประมูล":16,
+  "สายสมร นวลนิล":17,"ชญากานท์ เอียดสุย":18,"วันวิสา ศิริพันธ์":19,"นลินี โชติพิพัฒน์วรกุล":20,
+  "ณัฐฎ์สิริ วุฒิโชคมงคลกุล":21,"วรนุช รัตนมณี":22,"สุชาดา ดวงสุวรรณ":23,"ภัชลดา ทองหอม":24,
+  "วาทินี อสัมภินวัฒน์":25,"วันเพ็ญ เบ็ญสัน":26,"สุจิตรา มากท่าแซะ":27,"ภูริทัศน์ แก้วศรี":28,
+  "โสรญา ยางทอง":29,"วิฑูรย์ อุปมัย":30,"อนันตญา เส็นขาว":31,"ชนาภา ฟุ้งชูเกียรติ":32,
+  "นภัสวรรณ บุญนวล":33,"ณัฐวุฒิ พรหมสาลี":34,"โปรยพร พรหมช่วย":35,"พิมพ์ลภัส กัลกะ":36,
+  "ลัดดาวรรณ หลิ้มชู":37,"กอมารีย๊ะฮ์ พรหมปลัด":38,"สิริพรรณ ยะติวัฒน์":39,"ธาริณี บัวสม":40,
+  "อัญชิษฐา ทองน้อย":41,"กมลวรรณ ช่วยภักดี":42,"คันธรส ประสิทธิ์ศรีวงศ์":43,"สมชาย แซ่อ้วง":44,
+  "ตะวัน พรหมจรรย์":45,"สหัทยา บุณยะเวศ":46,"นันทวรรณ นพรัตน์":47,"สุภาภรณ์ แสงแก้ว":48,
+  "พรทิพย์ เกื้อลาย":49,"จิตติมา ละอองพันธุ์":50
+};
+
+/* cyrb53 — hash แบบเร็วสำหรับซ่อนรหัสไม่ให้เห็นเป็นตัวเลขตรง ๆ ในข้อมูล/ไฟล์สำรอง */
+function hashPin(salt, code){
+  const str = "misir-pin|" + salt + "|" + code;
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for(let i=0, ch; i<str.length; i++){
+    ch = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1>>>16), 2246822507); h1 ^= Math.imul(h2 ^ (h2>>>13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2>>>16), 2246822507); h2 ^= Math.imul(h1 ^ (h1>>>13), 3266489909);
+  return (4294967296*(2097151 & h2) + (h1>>>0)).toString(36);
+}
+function randomSalt(){
+  try{ const a=new Uint32Array(2); crypto.getRandomValues(a); return a[0].toString(36)+a[1].toString(36); }
+  catch(e){ return Math.random().toString(36).slice(2)+Date.now().toString(36); }
+}
+/* "custom" = ตั้งรหัสเองแล้ว · "default" = ยังใช้เลขลำดับ · "none" = ยังไม่มีรหัส (ต้องให้แอดมินตั้ง) */
+function pinStatus(r){
+  if(r && r.pin && r.pin.h) return "custom";
+  if(r && r.seq) return "default";
+  return "none";
+}
+function checkPersonCode(r, code){
+  const st = pinStatus(r);
+  if(st==="custom") return hashPin(r.pin.s, code) === r.pin.h;
+  if(st==="default") return /^\d+$/.test(code) && Number(code) === Number(r.seq);
+  return false;
+}
+function validNewCode(c){ return /^\d{4,8}$/.test(c) && c !== ADMIN_CODE; }
+
+/* สถานะการเข้าถึง (อยู่ได้จนปิดแท็บเบราว์เซอร์ หรือกด "ออกจากระบบ") */
+let isAdmin = false, personSession = null;
+try{
+  isAdmin = sessionStorage.getItem("misir_admin")==="1";
+  personSession = sessionStorage.getItem("misir_person") || null;
+}catch(e){}
+
+/* เติมค่าที่จำเป็นให้ state ทุกครั้งที่โหลด/รับข้อมูลใหม่ (รวมถึงข้อมูลจาก Supabase/ไฟล์สำรองรุ่นเก่า) */
+function normalizeState(s){
+  if(!s) return s;
+  if(!s.constraints) s.constraints = JSON.parse(JSON.stringify(DEFAULT_CONSTRAINTS));
+  (s.roster||[]).forEach(r=>{
+    if(r.seq === undefined && DEFAULT_SEQ[r.name] !== undefined) r.seq = DEFAULT_SEQ[r.name];
+  });
+  return s;
+}
+
+/* =================================================================
    STATE
 ================================================================= */
 function freshState(){
-  return {
+  return normalizeState({
     roster: SEED_ROSTER.map(r=>({
       name:r.name,
       position:r.position,
@@ -833,7 +1006,7 @@ function freshState(){
     })),
     reports: buildSeedReports(),
     constraints: JSON.parse(JSON.stringify(DEFAULT_CONSTRAINTS))
-  };
+  });
 }
 let state;
 try{
@@ -847,6 +1020,7 @@ try{
     state.roster = state.roster.map(r=>{
       const s = seedMap.get(r.name);
       return {
+        ...r, /* เก็บฟิลด์อื่นไว้ (เช่น seq / pin) ไม่ให้หายระหว่าง migrate */
         name:r.name,
         position: (s && s.position) || r.position || UNSET,
         group: r.group || (s && s.group) || POSITION_GROUP[r.position] || UNSET,
@@ -855,6 +1029,7 @@ try{
     });
   }
 }catch(e){ state = freshState(); }
+normalizeState(state);
 
 /* =================================================================
    SUPABASE SYNC
@@ -867,6 +1042,7 @@ let _pushTimer = null;
 let _remoteLoaded = false; // true เมื่อดึงข้อมูลจาก Supabase มาแล้วอย่างน้อย 1 ครั้ง
 
 function saveState(){
+  normalizeState(state);
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){ console.warn(e); }
   schedulePush();
 }
@@ -901,8 +1077,7 @@ async function loadStateFromSupabase(){
     const{data,error}=await sb.from("app_state").select("data").eq("id",SUPABASE_ROW_ID).maybeSingle();
     if(error) throw error;
     if(data && data.data){
-      state = data.data;
-      if(!state.constraints) state.constraints = JSON.parse(JSON.stringify(DEFAULT_CONSTRAINTS));
+      state = normalizeState(data.data);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
     } else {
@@ -924,8 +1099,7 @@ function subscribeRealtime(){
     .on("postgres_changes",{event:"UPDATE",schema:"public",table:"app_state",filter:`id=eq.${SUPABASE_ROW_ID}`},
       payload=>{
         if(payload.new && payload.new.data){
-          state = payload.new.data;
-          if(!state.constraints) state.constraints = JSON.parse(JSON.stringify(DEFAULT_CONSTRAINTS));
+          state = normalizeState(payload.new.data);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           renderAll();
           setSyncStatus("ok","🟢 อัปเดตจากเครื่องอื่น");
@@ -1097,19 +1271,18 @@ function renderHome(){
   renderKpis(rows, metric, scope);
   renderStatusChart(rows, metric);
   renderRoleBars(rows, metric, scope);
-  renderWatchTable(rows, metric);
   renderRoleTable(rows, scope);
   renderAnnualChart(metric);
   renderQuarterChart(year, metric);
 }
 
+/* หน้าภาพรวมไม่แสดงชื่อรายบุคคล — รายชื่อดูได้ที่แท็บ "ผู้ที่ควรเฝ้าระวัง" (ต้องใช้รหัสผู้ดูแล) */
 function renderHomeAlerts(rows, year, scope){
   const el = document.getElementById("homeAlerts");
   const bits = [];
   const over = rows.filter(r=>r.worstStatus===STATUS.over);
   if(over.length){
-    const names = over.slice(0,6).map(r=>`${esc(r.name)} (${METRICS[r.worstMetric].label} ${fmtPct(r.worstPct)})`).join(" · ");
-    bits.push(`<div class="note alert" style="margin-bottom:12px"><b>เกิน Dose Constraint ${over.length} คน</b> ใน${esc(scopeLabel(year,scope))}<br>${names}${over.length>6?` และอีก ${over.length-6} คน`:""}</div>`);
+    bits.push(`<div class="note alert" style="margin-bottom:12px"><b>เกิน Dose Constraint ${over.length} คน</b> ใน${esc(scopeLabel(year,scope))} — ดูรายชื่อได้ที่แท็บ “ผู้ที่ควรเฝ้าระวัง” (สำหรับผู้ดูแลระบบ)</div>`);
   }
   const unset = rows.filter(r=>r.position===UNSET);
   if(unset.length){
@@ -1154,7 +1327,7 @@ function renderKpis(rows, metric, scope){
     <div class="kpi ${top && top.status[metric] ? top.status[metric].key : ""}">
       <div class="lab">ค่าสูงสุดในหน่วยงาน</div>
       <div class="val num">${top?fmt(top[metric],3):"–"}<small>mSv</small></div>
-      <div class="foot">${top?esc(top.name):"–"}${top&&top.pct[metric]!==null?` · ${fmtPct(top.pct[metric])} ของเกณฑ์`:""}</div>
+      <div class="foot">${top?esc(top.position):"–"}${top&&top.pct[metric]!==null?` · ${fmtPct(top.pct[metric])} ของเกณฑ์`:""}</div>
     </div>
     <div class="kpi">
       <div class="lab">Collective dose ${M.label}</div>
@@ -1217,9 +1390,48 @@ function renderRoleBars(rows, metric, scope){
   document.getElementById("roleBars").innerHTML = html || `<div class="empty">ไม่มีข้อมูล</div>`;
 }
 
+/* =================================================================
+   WATCH LIST TAB (ผู้ที่ควรเฝ้าระวัง — ต้องใช้รหัสผู้ดูแล)
+================================================================= */
+function watchCtx(){
+  return {
+    year: Number(document.getElementById("watchYear").value),
+    scope: document.getElementById("watchScope").value,
+    metric: document.getElementById("watchMetric").value
+  };
+}
+function watchRows(year, scope){
+  const showFormer = document.getElementById("watchShowFormer").checked;
+  const reps = (scope==="5y") ? reportsForRange(year-4,year) : reportsFor(year,scope);
+  return aggregate(reps).filter(r=>showFormer || isActive(r.name)).map(r=>enrich(r,scope));
+}
+function applyWatchLock(){
+  document.getElementById("watchLocked").style.display  = isAdmin ? "none"  : "block";
+  document.getElementById("watchContent").style.display = isAdmin ? "block" : "none";
+}
+function renderWatch(){
+  applyWatchLock();
+  if(!isAdmin){
+    document.querySelector("#watchTable tbody").innerHTML = "";
+    document.getElementById("watchAlerts").innerHTML = "";
+    return;
+  }
+  const {year, scope, metric} = watchCtx();
+  const reps = (scope==="5y") ? reportsForRange(year-4,year) : reportsFor(year, scope);
+  const rows = watchRows(year, scope);
+  document.getElementById("watchPeriodBadge").innerHTML =
+    `<span class="pill brand">${esc(scopeLabel(year,scope))} · ${reps.length} รายงาน</span>`;
+  const over = rows.filter(r=>r.worstStatus===STATUS.over);
+  document.getElementById("watchAlerts").innerHTML = over.length
+    ? `<div class="note alert" style="margin-bottom:12px"><b>เกิน Dose Constraint ${over.length} คน</b> ใน${esc(scopeLabel(year,scope))}<br>${over.slice(0,6).map(r=>`${esc(r.name)} (${METRICS[r.worstMetric].label} ${fmtPct(r.worstPct)})`).join(" · ")}${over.length>6?` และอีก ${over.length-6} คน`:""}</div>`
+    : "";
+  renderWatchTable(rows, metric);
+}
+
 function renderWatchTable(rows, metric){
-  const q = document.getElementById("homeSearch").value.trim().toLowerCase();
-  const topN = Number(document.getElementById("homeTop").value);
+  if(!isAdmin) return;
+  const q = document.getElementById("watchSearch").value.trim().toLowerCase();
+  const topN = Number(document.getElementById("watchTop").value);
   let list = rows.filter(r=>!q || r.name.toLowerCase().includes(q) || r.position.toLowerCase().includes(q));
   list.sort((a,b)=>{
     const pa = a.pct[metric], pb = b.pct[metric];
@@ -1365,25 +1577,255 @@ function personQuarterSeries(name){
   });
 }
 
+/* ---- access state for the person tab ----
+   isAdmin       : ใส่รหัสผู้ดูแลแล้ว (ใช้ร่วมกับแท็บ "ผู้ที่ควรเฝ้าระวัง")
+   personSession : ชื่อของบุคคลที่ล็อกอินด้วยรหัสของตัวเอง (ดูได้เฉพาะของตัวเอง) */
+let personView = "list";   // admin: "list" | "detail"
+let pinAdminOpen = false;
+
+function setAdmin(on){
+  isAdmin = !!on;
+  try{ on ? sessionStorage.setItem("misir_admin","1") : sessionStorage.removeItem("misir_admin"); }catch(e){}
+}
+function setPersonSession(name){
+  personSession = name || null;
+  try{ name ? sessionStorage.setItem("misir_person", name) : sessionStorage.removeItem("misir_person"); }catch(e){}
+}
+function currentPersonName(){
+  if(isAdmin) return document.getElementById("personSelect").value;
+  return personSession || "";
+}
+/* ห้ามแก้รหัสขณะยังโหลดข้อมูลกลางไม่สำเร็จ เพื่อไม่ให้ข้อมูลเก่าในเครื่องไปทับฐานข้อมูลกลาง */
+async function canWriteNow(){
+  if(sb && !_remoteLoaded){
+    await uiAlert("ยังเชื่อมต่อฐานข้อมูลกลางไม่สำเร็จ จึงยังบันทึกรหัสไม่ได้ — กรุณาลองใหม่อีกครั้งเมื่อสถานะมุมขวาบนเป็น 🟢");
+    return false;
+  }
+  return true;
+}
+
 function openPerson(name){
-  switchToTab("person");
+  if(!isAdmin) return;
+  personView = "detail";
   const sel = document.getElementById("personSelect");
   if([...sel.options].some(o=>o.value===name)) sel.value = name;
-  showPersonDetail();
-  renderPerson();
-}
-function showPersonDetail(){
-  document.getElementById("personList").style.display="none";
-  document.getElementById("personDetail").style.display="block";
+  switchToTab("person");
 }
 function showPersonList(){
-  document.getElementById("personDetail").style.display="none";
-  document.getElementById("personList").style.display="block";
-  renderPersonDirectory();
+  personView = "list";
+  renderPersonTab();
+}
+
+/* วาดแท็บรายบุคคลตามสิทธิ์: ล็อก / แอดมิน (รายชื่อ+รายละเอียด) / เจ้าของข้อมูล (ของตัวเองเท่านั้น) */
+function renderPersonTab(){
+  const lockEl = document.getElementById("personLocked");
+  const listEl = document.getElementById("personList");
+  const detEl  = document.getElementById("personDetail");
+  const show = (el,on)=>{ el.style.display = on ? "block" : "none"; };
+
+  if(personSession && !rosterOf(personSession)) setPersonSession(null); // ชื่อถูกลบ/เปลี่ยน
+
+  if(!isAdmin){ /* ไม่ทิ้งตารางของทุกคนค้างไว้ในหน้า (แม้จะซ่อนอยู่) */
+    ["personDirectory","pinAdmin","personAdminBar"].forEach(id=>{ document.getElementById(id).innerHTML = ""; });
+  }
+
+  if(isAdmin){
+    show(lockEl,false);
+    show(listEl, personView==="list");
+    show(detEl,  personView==="detail");
+    document.getElementById("btnBackToList").style.display = "";
+    document.getElementById("personSelect").style.display = "";
+    document.getElementById("btnSetCodeForPerson").style.display = "";
+    document.getElementById("btnChangeMyCode").style.display = "none";
+    document.getElementById("btnPersonLogout").textContent = "ออกจากโหมดผู้ดูแล";
+    document.getElementById("personSelfTag").innerHTML = "";
+    document.getElementById("personCodeNote").innerHTML = "";
+    if(personView==="list"){ renderPersonAdminBar(); renderPinAdmin(); renderPersonDirectory(); }
+    else renderPerson();
+  } else if(personSession){
+    show(lockEl,false); show(listEl,false); show(detEl,true);
+    document.getElementById("btnBackToList").style.display = "none";
+    document.getElementById("personSelect").style.display = "none";
+    document.getElementById("btnSetCodeForPerson").style.display = "none";
+    document.getElementById("btnChangeMyCode").style.display = "";
+    document.getElementById("btnPersonLogout").textContent = "ออกจากระบบ";
+    document.getElementById("personSelfTag").innerHTML = `<span class="pill brand">🔓 ข้อมูลของคุณ · ${esc(personSession)}</span>`;
+    const r = rosterOf(personSession);
+    document.getElementById("personCodeNote").innerHTML = pinStatus(r)==="default"
+      ? `<div class="note warn no-print" style="margin-bottom:18px">คุณยังใช้<b>รหัสเริ่มต้น</b> (เลขลำดับในใบเซ็นชื่อ) ซึ่งผู้อื่นอาจเดาได้ — แนะนำให้กด “🔑 เปลี่ยนรหัส” เพื่อตั้งรหัสของตัวเอง</div>`
+      : "";
+    renderPerson();
+  } else {
+    show(lockEl,true); show(listEl,false); show(detEl,false);
+    renderLoginNames();
+    document.getElementById("personBody").innerHTML = "";
+  }
+}
+
+function renderLoginNames(){
+  const sel = document.getElementById("loginName");
+  const keep = sel.value;
+  const people = state.roster.filter(r=>r.active!==false || pinStatus(r)==="custom");
+  const byPos = {};
+  people.forEach(r=>{ (byPos[r.position]=byPos[r.position]||[]).push(r); });
+  const order = [...POSITION_ORDER.filter(p=>byPos[p]), ...Object.keys(byPos).filter(p=>!POSITION_ORDER.includes(p))];
+  sel.innerHTML = `<option value="">— เลือกชื่อของคุณ —</option>` + order.map(p=>
+    `<optgroup label="${esc(p)}">${byPos[p]
+      .sort((a,b)=>(a.seq??9999)-(b.seq??9999) || a.name.localeCompare(b.name,"th"))
+      .map(r=>`<option value="${esc(r.name)}">${esc(r.name)}</option>`).join("")}</optgroup>`
+  ).join("");
+  if(people.some(r=>r.name===keep)) sel.value = keep;
+}
+
+function tryPersonLogin(){
+  const codeEl = document.getElementById("loginCode");
+  const errEl  = document.getElementById("loginErr");
+  const code = codeEl.value.trim();
+  const name = document.getElementById("loginName").value;
+  codeEl.value = "";
+  if(code === ADMIN_CODE){
+    errEl.textContent = ""; setAdmin(true); personView = "list";
+    renderPersonTab(); renderWatch(); return;
+  }
+  if(!name){ errEl.textContent = "กรุณาเลือกชื่อของคุณก่อน"; return; }
+  if(!code){ errEl.textContent = "กรุณากรอกรหัส"; codeEl.focus(); return; }
+  const r = rosterOf(name);
+  if(!r || pinStatus(r)==="none"){ errEl.textContent = "ชื่อนี้ยังไม่มีรหัส — โปรดติดต่อผู้ดูแลระบบให้ตั้งรหัส"; return; }
+  if(!checkPersonCode(r, code)){ errEl.textContent = "รหัสไม่ถูกต้อง"; codeEl.focus(); return; }
+  errEl.textContent = "";
+  setPersonSession(name);
+  renderPersonTab();
+}
+
+function logoutPerson(){
+  setAdmin(false); setPersonSession(null);
+  personView = "list"; pinAdminOpen = false;
+  renderPersonTab(); renderWatch();
+}
+
+/* ---- Modal ตั้งรหัสใหม่ (กรอก 2 ครั้ง) ---- */
+function askNewCode(title, sub){
+  return new Promise(resolve=>{
+    const ov = document.getElementById("pinModalOverlay");
+    const a = document.getElementById("pinNew1"), b = document.getElementById("pinNew2");
+    const err = document.getElementById("pinModalErr");
+    const ok = document.getElementById("pinModalOk"), cancel = document.getElementById("pinModalCancel");
+    document.getElementById("pinModalTitle").textContent = title;
+    document.getElementById("pinModalSub").textContent = sub || "";
+    a.value = ""; b.value = ""; err.textContent = "";
+    ov.style.display = "flex"; setTimeout(()=>a.focus(),50);
+    function cleanup(){
+      ov.style.display = "none"; a.value = ""; b.value = "";
+      ok.removeEventListener("click",onOk); cancel.removeEventListener("click",onCancel);
+      a.removeEventListener("keydown",onKey); b.removeEventListener("keydown",onKey);
+    }
+    function onOk(){
+      const v1 = a.value.trim(), v2 = b.value.trim();
+      if(!validNewCode(v1)){ err.textContent = "รหัสต้องเป็นตัวเลข 4–8 หลัก"; a.focus(); return; }
+      if(v1 !== v2){ err.textContent = "รหัสทั้งสองช่องไม่ตรงกัน"; b.value=""; b.focus(); return; }
+      cleanup(); resolve(v1);
+    }
+    function onCancel(){ cleanup(); resolve(null); }
+    function onKey(e){ if(e.key==="Enter") onOk(); if(e.key==="Escape") onCancel(); }
+    ok.addEventListener("click",onOk); cancel.addEventListener("click",onCancel);
+    a.addEventListener("keydown",onKey); b.addEventListener("keydown",onKey);
+  });
+}
+function setPin(r, code){
+  const s = randomSalt();
+  r.pin = { s, h: hashPin(s, code), at: new Date().toISOString() };
+  saveState();
+}
+function clearPin(r){ delete r.pin; saveState(); }
+
+async function changeMyCode(){
+  const r = rosterOf(personSession);
+  if(!r || !(await canWriteNow())) return;
+  const code = await askNewCode("เปลี่ยนรหัสของคุณ", `${r.name} — ใช้รหัสใหม่นี้ในการเข้าดูข้อมูลครั้งต่อไป`);
+  if(!code) return;
+  setPin(r, code);
+  renderPersonTab();
+  await uiAlert("เปลี่ยนรหัสเรียบร้อย — หากลืมรหัส โปรดติดต่อผู้ดูแลระบบให้รีเซ็ต");
+}
+async function adminSetCode(r){
+  if(!isAdmin) return;
+  if(!r){ await uiAlert("ชื่อนี้ยังไม่อยู่ในแท็บ “รายชื่อบุคลากร” — เพิ่มชื่อในรายชื่อก่อนจึงจะตั้งรหัสได้"); return; }
+  if(!(await canWriteNow())) return;
+  const code = await askNewCode("ตั้งรหัสใหม่ (ผู้ดูแลระบบ)", `${r.name} — แจ้งรหัสใหม่ให้เจ้าของข้อมูล และแนะนำให้เปลี่ยนเองอีกครั้ง`);
+  if(!code) return;
+  setPin(r, code);
+  renderPersonTab();
+  await uiAlert(`ตั้งรหัสใหม่ให้ "${r.name}" เรียบร้อย`);
+}
+async function adminResetCode(r){
+  if(!isAdmin || !r || !(await canWriteNow())) return;
+  const msg = r.seq
+    ? `คืนรหัสของ "${r.name}" เป็นรหัสเริ่มต้น (เลขลำดับ ${r.seq})?`
+    : `ลบรหัสของ "${r.name}"? (คนนี้ไม่มีเลขลำดับในใบเซ็นชื่อ จะเข้าดูไม่ได้จนกว่าจะตั้งรหัสใหม่)`;
+  if(!(await uiConfirm(msg))) return;
+  clearPin(r);
+  renderPersonTab();
+}
+
+function renderPersonAdminBar(){
+  document.getElementById("personAdminBar").innerHTML = `
+    <div class="note no-print" style="margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+      <span>🔓 <b>โหมดผู้ดูแลระบบ</b> — ดูข้อมูลได้ทุกคน และตั้ง/รีเซ็ตรหัสของบุคลากรได้</span>
+      <span class="row">
+        <button class="btn line sm" id="btnTogglePinAdmin">🔑 ${pinAdminOpen?"ซ่อน":"จัดการรหัสบุคลากร"}</button>
+        <button class="btn line sm" id="btnAdminLogout">ออกจากโหมดผู้ดูแล</button>
+      </span>
+    </div>`;
+  document.getElementById("btnTogglePinAdmin").addEventListener("click",()=>{ pinAdminOpen=!pinAdminOpen; renderPersonAdminBar(); renderPinAdmin(); });
+  document.getElementById("btnAdminLogout").addEventListener("click",logoutPerson);
+}
+
+function renderPinAdmin(){
+  const el = document.getElementById("pinAdmin");
+  if(!isAdmin || !pinAdminOpen){ el.innerHTML = ""; return; }
+  const showFormer = document.getElementById("personShowFormer").checked;
+  const q = document.getElementById("personSearch").value.trim().toLowerCase();
+  const list = state.roster
+    .filter(r=>showFormer || r.active!==false)
+    .filter(r=>!q || r.name.toLowerCase().includes(q) || (r.position||"").toLowerCase().includes(q))
+    .sort((a,b)=>(a.seq??9999)-(b.seq??9999) || a.name.localeCompare(b.name,"th"));
+  const stPill = r=>{
+    const st = pinStatus(r);
+    if(st==="custom")  return `<span class="pill ok"><i class="dot"></i>ตั้งรหัสเองแล้ว</span>`;
+    if(st==="default") return `<span class="pill watch"><i class="dot"></i>ใช้รหัสเริ่มต้น</span>`;
+    return `<span class="pill over"><i class="dot"></i>ยังไม่มีรหัส</span>`;
+  };
+  const noCode = state.roster.filter(r=>r.active!==false && pinStatus(r)==="none");
+  el.innerHTML = `<div class="card no-print">
+    <div class="card-head"><div>
+      <h2>จัดการรหัสบุคลากร</h2>
+      <p class="hint">รหัสเริ่มต้น = เลขลำดับหน้าชื่อในใบเซ็นชื่อ · กรณีลืมรหัส กด “ตั้งรหัสใหม่” แล้วแจ้งรหัสให้เจ้าของ หรือ “คืนรหัสเริ่มต้น” · รหัสที่ตั้งเองถูกเก็บแบบเข้ารหัส ผู้ดูแลจึงดูรหัสเดิมไม่ได้</p>
+    </div></div>
+    ${noCode.length?`<div class="note warn" style="margin-bottom:12px"><b>${noCode.length} คนยังไม่มีรหัส</b> (ไม่มีเลขลำดับในใบเซ็นชื่อ) — ${noCode.map(r=>esc(r.name)).join(", ")} · กด “ตั้งรหัสใหม่” เพื่อให้เข้าดูข้อมูลได้</div>`:""}
+    <div class="tbl-wrap"><table>
+      <thead><tr><th class="c" style="width:60px">ลำดับ</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th><th>สถานะรหัส</th><th></th></tr></thead>
+      <tbody>${list.map(r=>{
+        const i = state.roster.indexOf(r), st = pinStatus(r);
+        return `<tr>
+          <td class="c num">${r.seq ?? `<span class="sub-t">–</span>`}</td>
+          <td class="name">${esc(r.name)}${r.active===false?` <span class="pill none">พ้นหน้าที่</span>`:""}</td>
+          <td class="sub-t">${esc(r.position)}</td>
+          <td>${stPill(r)}</td>
+          <td class="r" style="white-space:nowrap">
+            <button class="btn line sm pin-set" data-i="${i}">ตั้งรหัสใหม่</button>
+            ${st==="custom"?`<button class="btn danger sm pin-reset" data-i="${i}">${r.seq?"คืนรหัสเริ่มต้น":"ลบรหัส"}</button>`:""}
+          </td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="5" class="empty">ไม่พบรายชื่อ</td></tr>`}</tbody>
+    </table></div>
+  </div>`;
+  el.querySelectorAll(".pin-set").forEach(b=>b.addEventListener("click",()=>adminSetCode(state.roster[+b.dataset.i])));
+  el.querySelectorAll(".pin-reset").forEach(b=>b.addEventListener("click",()=>adminResetCode(state.roster[+b.dataset.i])));
 }
 
 /* ---- directory: grouped cards, click to open ---- */
 function renderPersonDirectory(){
+  if(!isAdmin){ document.getElementById("personDirectory").innerHTML = ""; return; }
   const year  = Number(document.getElementById("personYear").value);
   const scope = document.getElementById("personScope").value;
   const q     = document.getElementById("personSearch").value.trim().toLowerCase();
@@ -1436,9 +1878,10 @@ function renderPersonDirectory(){
 }
 
 function renderPerson(){
-  const name = document.getElementById("personSelect").value;
-  const year = Number(document.getElementById("personYear2").value);
   const el = document.getElementById("personBody");
+  if(!isAdmin && !personSession){ el.innerHTML = ""; return; }
+  const name = currentPersonName();
+  const year = Number(document.getElementById("personYear2").value);
   if(!name){ el.innerHTML = `<div class="card"><div class="empty">เลือกบุคลากรจากช่องด้านบน</div></div>`; return; }
 
   const pos = positionOf(name);
@@ -2397,10 +2840,12 @@ function populateSelects(){
   const years = availableYears();
   const latest = years.length ? years[years.length-1] : null;
 
-  const hy = document.getElementById("homeYear");
-  const keepY = hy.value;
-  hy.innerHTML = years.map(y=>`<option value="${y}">พ.ศ. ${y}</option>`).join("");
-  hy.value = (keepY && years.includes(Number(keepY))) ? keepY : latest;
+  ["homeYear","watchYear"].forEach(id=>{
+    const hy = document.getElementById(id);
+    const keepY = hy.value;
+    hy.innerHTML = years.map(y=>`<option value="${y}">พ.ศ. ${y}</option>`).join("");
+    hy.value = (keepY && years.includes(Number(keepY))) ? keepY : latest;
+  });
 
   ["personYear","personYear2"].forEach(id=>{
     const py = document.getElementById(id);
@@ -2428,10 +2873,11 @@ function populateSelects(){
 }
 
 function renderAll(){
+  normalizeState(state);
   populateSelects();
   renderHome();
-  renderPersonDirectory();
-  renderPerson();
+  renderPersonTab();
+  renderWatch();
   renderConstraints();
   renderRoster();
   renderReports();
@@ -2463,33 +2909,61 @@ document.getElementById("supCode").addEventListener("keydown",e=>{ if(e.key==="E
 
 function switchToTab(name){
   document.querySelectorAll("nav.tabs button").forEach(b=>b.classList.toggle("active", b.dataset.tab===name));
-  ["home","person","constraints","upload","roster","reports","supreport"].forEach(t=>{
+  ["home","person","watch","constraints","upload","roster","reports","supreport"].forEach(t=>{
     document.getElementById("tab-"+t).style.display = (t===name)?"block":"none";
   });
   if(name==="supreport"){
     applySupLock();
     if(!supUnlocked) setTimeout(()=>document.getElementById("supCode").focus(),80);
   }
-  if(name==="person") renderPersonDirectory();
+  if(name==="person"){
+    renderPersonTab();
+    if(!isAdmin && !personSession) setTimeout(()=>document.getElementById("loginName").focus(),80);
+  }
+  if(name==="watch"){
+    renderWatch();
+    if(!isAdmin) setTimeout(()=>document.getElementById("watchCode").focus(),80);
+  }
   window.scrollTo({top:0,behavior:"smooth"});
 }
 document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>switchToTab(b.dataset.tab)));
 
 ["homeYear","homeScope","homeMetric"].forEach(id=>document.getElementById(id).addEventListener("change",renderHome));
-["homeSearch","homeTop"].forEach(id=>document.getElementById(id).addEventListener(id==="homeTop"?"change":"input",()=>{
-  const {year,scope,metric}=homeCtx();
-  renderWatchTable(rowsFor(year,scope), metric);
-}));
 document.getElementById("homeShowFormer").addEventListener("change",e=>{
   SHOW_FORMER = e.target.checked; renderHome();
 });
 
+/* watch tab (admin code) */
+function tryWatchCode(){
+  const inp = document.getElementById("watchCode");
+  if(inp.value.trim()===ADMIN_CODE){
+    setAdmin(true); inp.value=""; document.getElementById("watchCodeErr").textContent="";
+    renderWatch(); renderPersonTab();
+  } else {
+    document.getElementById("watchCodeErr").textContent="รหัสผ่านไม่ถูกต้อง";
+    inp.value=""; inp.focus();
+  }
+}
+document.getElementById("watchCodeBtn").addEventListener("click",tryWatchCode);
+document.getElementById("watchCode").addEventListener("keydown",e=>{ if(e.key==="Enter") tryWatchCode(); });
+document.getElementById("btnWatchLock").addEventListener("click",logoutPerson);
+["watchYear","watchScope","watchMetric","watchShowFormer"].forEach(id=>document.getElementById(id).addEventListener("change",renderWatch));
+["watchSearch","watchTop"].forEach(id=>document.getElementById(id).addEventListener(id==="watchTop"?"change":"input",()=>{
+  const {year,scope,metric}=watchCtx();
+  renderWatchTable(watchRows(year,scope), metric);
+}));
+
 /* person tab */
 ["personSelect","personYear2"].forEach(id=>document.getElementById(id).addEventListener("change",renderPerson));
 ["personYear","personScope","personShowFormer"].forEach(id=>
-  document.getElementById(id).addEventListener("change",renderPersonDirectory));
-document.getElementById("personSearch").addEventListener("input",renderPersonDirectory);
+  document.getElementById(id).addEventListener("change",()=>{ renderPersonDirectory(); renderPinAdmin(); }));
+document.getElementById("personSearch").addEventListener("input",()=>{ renderPersonDirectory(); renderPinAdmin(); });
 document.getElementById("btnBackToList").addEventListener("click",showPersonList);
+document.getElementById("loginBtn").addEventListener("click",tryPersonLogin);
+document.getElementById("loginCode").addEventListener("keydown",e=>{ if(e.key==="Enter") tryPersonLogin(); });
+document.getElementById("btnPersonLogout").addEventListener("click",logoutPerson);
+document.getElementById("btnChangeMyCode").addEventListener("click",changeMyCode);
+document.getElementById("btnSetCodeForPerson").addEventListener("click",()=>adminSetCode(rosterOf(document.getElementById("personSelect").value)));
 
 document.getElementById("btnResetConstraints").addEventListener("click",async ()=>{
   if(await uiConfirm("คืนค่า Dose Constraints กลับเป็นค่าเริ่มต้นตามตารางของหน่วยงาน?")){
@@ -2499,7 +2973,7 @@ document.getElementById("btnResetConstraints").addEventListener("click",async ()
 });
 
 document.getElementById("btnAddPerson").addEventListener("click",()=>{
-  state.roster.push({name:"ชื่อใหม่", position:UNSET}); saveState(); renderAll();
+  state.roster.push({name:"ชื่อใหม่", position:UNSET, group:UNSET, active:true}); saveState(); renderAll();
 });
 
 if(!PDF_OK){
